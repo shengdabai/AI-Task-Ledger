@@ -2,7 +2,7 @@
 
 一次 AI 任务到底用了多少人工时间？有多少是返工？这个离线账本让你把时间、费用、额度观察和验收结果记在一起，不登录，也不连接账单 API。
 
-[快速开始](#快速开始) · [统计口径](#统计口径) · [数据与导出](#数据与导出) · [开发与验证](#开发与验证)
+[快速开始](#快速开始) · [统计口径](#统计口径) · [数据与导出](#数据与导出) · [目录结构](#目录结构) · [开发与验证](#开发与验证) · [许可](#许可)
 
 ## 快速开始
 
@@ -40,7 +40,43 @@
 - 不计算统计显著性，也不评价模型优劣。
 - “其他”额度单位由使用者自行定义，仍只用于观察。
 
+## 目录结构
+
+| 路径 | 用途 |
+| --- | --- |
+| [`index.html`](index.html) | 多文件版浏览器入口（加载 `styles.css`、`core.js`、`sample-data.js`、`app.js`） |
+| [`单文件入口.html`](单文件入口.html) | 可独立下载打开的单文件离线入口 |
+| [`app.js`](app.js) | 表单录入、筛选视图、导入导出交互与 `localStorage` 管理 |
+| [`core.js`](core.js) | 记录校验、币种分计、中位数统计与 JSON/CSV/Markdown 导出逻辑 |
+| [`sample-data.js`](sample-data.js) | 合成示例数据与身份标记 |
+| [`styles.css`](styles.css) | 响应式页面样式（桌面 / 平板 / 手机） |
+| [`package.json`](package.json) | 校验与测试脚本（`check`、`test`、`test:ui`） |
+| [`tests/`](tests/) | 核心与界面测试（`core.test.cjs`、`app.test.cjs`、`bundle.test.cjs`、`ui-test.cjs` 及导入样例） |
+| [`screenshots/`](screenshots/) | 1440 / 768 / 390 视口参考截图 |
+| [`SPEC.md`](SPEC.md)、[`HANDOFF.md`](HANDOFF.md) | 规格说明与交接记录 |
+
 ## 开发与验证
+
+### 安装、本地预览与测试命令
+
+离线使用无需构建；开发或运行自动化测试需要 Node.js（推荐 Node.js 20+）：
+
+```bash
+git clone https://github.com/shengdabai/AI-Task-Ledger.git
+cd AI-Task-Ledger
+
+# 可选：启动本机静态预览（也可直接用浏览器打开 index.html）
+python3 -m http.server 8000
+
+# 语法检查与核心/单文件打包测试（无需安装浏览器）
+npm run check
+npm test
+
+# 安装依赖与浏览器后运行 Playwright 界面测试
+npm ci
+npx playwright install chromium-headless-shell
+npm run test:ui
+```
 
 - [app.js](app.js) 负责表单、筛选和浏览器存储交互；[core.js](core.js) 负责记录校验、计算和导出。
 - [核心测试](tests/core.test.cjs) 不依赖浏览器；[界面测试](tests/ui-test.cjs) 需要 Playwright。
@@ -52,3 +88,6 @@
 - 浏览器测试先运行 `npm ci --registry=https://registry.npmjs.org` 和 `npx --registry=https://registry.npmjs.org playwright install chromium-headless-shell`，再运行 `node tests/ui-test.cjs`（单文件入口用 `node tests/ui-test.cjs 单文件入口.html`）。原验收覆盖混合示例身份、录入、XSS 文本、刷新持久化、筛选、非法导入原子拒绝、合法导入预览确认、存储失败后的内存与有效草稿备份、损坏原始存储的归档或精确下载。
 - 三视口：1440、768、390 像素均无横向溢出；可见按钮最小高度 44 像素。
 
+## 许可
+
+本项目采用 [MIT License](LICENSE) 开源许可。
