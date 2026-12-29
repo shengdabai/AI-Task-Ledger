@@ -198,7 +198,15 @@
       errPermissionDenied: '浏览器存储权限不足（无权限访问 localStorage，可能处于隐私/沙盒模式）。当前页面继续在内存中运行，请及时导出 JSON 备份。',
       confirmDiscardEdit: '当前编辑内容尚未保存，确认放弃修改并退出编辑？',
       todayBannerPrefix: '基准日 ',
-      todayBannerSuffix: '（由地址参数固定）'
+      todayBannerSuffix: '（由地址参数固定）',
+      docTitle: 'AI 单任务投入账本 · AI Task Ledger',
+      ariaInterfaceSettings: '界面设置',
+      ariaLangToggle: '切换中英文界面',
+      ariaDataActions: '数据操作',
+      ariaLedgerStats: '账本总览',
+      ariaFilterBar: '任务搜索、筛选与分页',
+      ariaPagination: '任务分页导航',
+      ariaFooterLinks: '项目与联系链接'
     },
     en: {
       skipToMain: 'Skip to main content',
@@ -365,7 +373,15 @@
       errPermissionDenied: 'Storage permission denied (localStorage blocked by browser privacy or sandbox policy). The app continues safely in memory — export a JSON backup to keep your work.',
       confirmDiscardEdit: 'You have unsaved edits. Discard changes and cancel editing?',
       todayBannerPrefix: 'Reference date ',
-      todayBannerSuffix: ' (pinned via URL parameter)'
+      todayBannerSuffix: ' (pinned via URL parameter)',
+      docTitle: 'AI Task Ledger — Offline AI Task Effort, Cost & Quota Tracker',
+      ariaInterfaceSettings: 'Interface settings',
+      ariaLangToggle: 'Switch interface language between English and Chinese',
+      ariaDataActions: 'Data actions',
+      ariaLedgerStats: 'Ledger overview',
+      ariaFilterBar: 'Task search, filters, sorting, and pagination',
+      ariaPagination: 'Task pagination',
+      ariaFooterLinks: 'Project and contact links'
     }
   };
 
@@ -464,7 +480,7 @@
     try {
       var raw = localStorage.getItem(KEY);
       if (!raw) return;
-      var v = C.validateImport(raw);
+      var v = C.validateImport(raw, currentLang);
       if (!v.ok) {
         corruptRaw = raw;
         throw new Error(v.error);
@@ -928,7 +944,10 @@
     var edit = el('button', '', tr('editBtn'));
     var del = el('button', 'danger', tr('deleteBtn'));
     edit.type = del.type = 'button';
-    edit.addEventListener('click', function () { fillForm(t); });
+    edit.addEventListener('click', function () {
+      if (blockIfDirty()) return;
+      fillForm(t);
+    });
     del.addEventListener('click', function () {
       if (blockIfDirty()) return;
       var confirmMsg = currentLang === 'en'
@@ -1054,7 +1073,7 @@
     var copy = JSON.parse(JSON.stringify(state));
     if (dirty) {
       var draft = formValue();
-      var err = C.validateTask(draft);
+      var err = C.validateTask(draft, currentLang);
       if (!err) {
         var cleanedDraft = typeof C.cleanTask === 'function' ? C.cleanTask(draft) : draft;
         var i = copy.tasks.findIndex(function (t) { return t.id === cleanedDraft.id; });
@@ -1062,7 +1081,7 @@
       }
     }
     copy.synthetic = copy.tasks.some(function (t) { return t.synthetic === true; });
-    var checked = C.validateState(copy);
+    var checked = C.validateState(copy, currentLang);
     return checked.ok ? checked.data : state;
   }
 
@@ -1109,6 +1128,9 @@
     if (t.api) {
       $('api-amount').value = money(t.api.amountCents);
       $('api-currency').value = t.api.currency;
+    } else {
+      $('api-amount').value = '';
+      $('api-currency').value = 'USD';
     }
     $('usage-known').checked = !!t.subscriptionUsage;
     if (t.subscriptionUsage) {
@@ -1119,17 +1141,29 @@
       $('window-label').value = t.subscriptionUsage.windowLabel;
       $('usage-comparable').checked = t.subscriptionUsage.comparable;
       $('usage-reset').checked = t.subscriptionUsage.reset;
+    } else {
+      $('usage-unit').value = 'percentage_points';
+      $('unit-label').value = '';
+      $('usage-before').value = '';
+      $('usage-after').value = '';
+      $('window-label').value = '';
+      $('usage-comparable').checked = true;
+      $('usage-reset').checked = false;
     }
     $('wage-known').checked = !!t.wage;
     if (t.wage) {
       $('wage-amount').value = money(t.wage.centsPerHour);
       $('wage-currency').value = t.wage.currency;
+    } else {
+      $('wage-amount').value = '';
+      $('wage-currency').value = 'USD';
     }
     $('notes').value = t.notes;
     toggleFields();
     $('form-title').textContent = tr('formTitleEdit');
     $('save-task').textContent = tr('saveEdit');
     $('cancel-edit').hidden = false;
+    hideError();
     setDirty(false);
     if (typeof $('form-title').scrollIntoView === 'function') $('form-title').scrollIntoView({ behavior: 'smooth' });
   }
@@ -1147,7 +1181,7 @@
       ? ('Loading 3 synthetic sample tasks will replace your current ' + state.tasks.length + ' task(s).')
       : ('载入 3 条合成示例会替换当前 ' + state.tasks.length + ' 条任务。');
     ask(promptText, function () {
-      var v = C.validateState(globalThis.TaskEffortSample);
+      var v = C.validateState(globalThis.TaskEffortSample, currentLang);
       if (!v.ok) {
         flash((currentLang === 'en' ? 'Sample load failed: ' : '示例载入失败：') + v.error, 'error');
         return;
@@ -1164,10 +1198,13 @@
   function applyTheme(theme, persist) {
     currentTheme = theme === 'dark' ? 'dark' : 'light';
     if (docEl) {
-      toggleClass(docEl, 'theme-switching', true);
-      setAttr(docEl, 'data-theme', currentTheme);
-      if (typeof docEl.offsetHeight === 'number') void docEl.offsetHeight;
-      toggleClass(docEl, 'theme-switching', false);
+      var prevTheme = typeof docEl.getAttribute === 'function' ? docEl.getAttribute('data-theme') : null;
+      if (prevTheme !== currentTheme) {
+        toggleClass(docEl, 'theme-switching', true);
+        setAttr(docEl, 'data-theme', currentTheme);
+        if (typeof docEl.offsetHeight === 'number') void docEl.offsetHeight;
+        toggleClass(docEl, 'theme-switching', false);
+      }
     }
     var btn = $('theme-toggle');
     btn.textContent = currentTheme === 'dark' ? tr('themeToLight') : tr('themeToDark');
@@ -1178,6 +1215,7 @@
   function applyLanguage(lang, persist) {
     currentLang = lang === 'en' ? 'en' : 'zh';
     if (docEl) setAttr(docEl, 'lang', currentLang === 'en' ? 'en' : 'zh-CN');
+    if (typeof document.title === 'string') document.title = tr('docTitle');
     queryAll('[data-i18n]').forEach(function (node) {
       var key = node.getAttribute('data-i18n');
       if (key && I18N[currentLang][key] !== undefined) node.textContent = I18N[currentLang][key];
@@ -1186,12 +1224,23 @@
       var key = node.getAttribute('data-i18n-placeholder');
       if (key && I18N[currentLang][key] !== undefined) node.setAttribute('placeholder', I18N[currentLang][key]);
     });
+    queryAll('[data-i18n-aria-label]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n-aria-label');
+      if (key && I18N[currentLang][key] !== undefined) node.setAttribute('aria-label', I18N[currentLang][key]);
+    });
     $('form-title').textContent = editingId ? tr('formTitleEdit') : tr('formTitleAdd');
     $('save-task').textContent = editingId ? tr('saveEdit') : tr('saveTask');
     $('theme-toggle').textContent = currentTheme === 'dark' ? tr('themeToLight') : tr('themeToDark');
     $('lang-toggle').textContent = currentLang === 'en' ? '中文 / EN' : 'EN / 中文';
     updateOfflineBadge();
     if (lastStorageBlocked) $('permission-denied-text').textContent = tr('errPermissionDenied');
+    if (corruptRaw !== null && !$('storage-warning').hidden) {
+      var recheck = C.validateImport(corruptRaw, currentLang);
+      var reason = recheck.ok ? '' : recheck.error;
+      $('storage-warning-text').textContent = currentLang === 'en'
+        ? ('Saved browser data could not be read: ' + reason + '. Current in-memory data can still be exported.')
+        : ('浏览器中的已保存数据无法读取：' + reason + '。当前内存数据仍可导出。');
+    }
     today();
     render();
     if (persist) safeStorageSet(LANG_KEY, currentLang);
@@ -1208,7 +1257,7 @@
   $('task-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var raw = formValue();
-    var err = C.validateTask(raw);
+    var err = C.validateTask(raw, currentLang);
     if (err) {
       showError(err);
       return;
@@ -1373,7 +1422,7 @@
       if (sequence !== importSequence) return;
       activeReader = null;
       setLoading(false);
-      var v = C.validateImport(String(r.result));
+      var v = C.validateImport(String(r.result), currentLang);
       if (!v.ok) {
         flash((currentLang === 'en' ? 'Import failed: ' : '导入失败：') + v.error, 'error');
         return;

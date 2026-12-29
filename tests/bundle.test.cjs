@@ -71,3 +71,20 @@ test('index.html、standalone.html、单文件入口.html 的样式、HTML 主�
     });
   }
 });
+
+test('首屏同步主题初始化脚本位于样式之前，且三入口完全一致、无硬编码 light 闪白属性', () => {
+  const indexHtml = normalizeNewlines(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+  const themeInitRe = /<script\s+id="theme-init">([\s\S]*?)<\/script>/;
+  const indexMatch = indexHtml.match(themeInitRe);
+  assert.ok(indexMatch, 'index.html must include <script id="theme-init">');
+  assert.equal(/<html[^>]*data-theme="light"/i.test(indexHtml), false, 'index.html must not hardcode data-theme="light"');
+  assert.ok(indexHtml.indexOf('id="theme-init"') < indexHtml.indexOf('href="styles.css"'), 'theme-init must run before styles.css');
+
+  for (const target of ['standalone.html', '单文件入口.html']) {
+    const html = normalizeNewlines(fs.readFileSync(path.join(root, target), 'utf8'));
+    const m = html.match(themeInitRe);
+    assert.ok(m, `${target} must include <script id="theme-init">`);
+    assert.equal(m[1], indexMatch[1], `${target} theme-init script must match index.html`);
+    assert.ok(html.indexOf('id="theme-init"') < html.indexOf('<style>'), `${target} theme-init must run before inline <style>`);
+  }
+});

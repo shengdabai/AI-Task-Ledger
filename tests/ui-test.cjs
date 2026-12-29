@@ -128,10 +128,27 @@ function attachNetworkAndErrorGuards(page, errors, externalRequests) {
       throw new Error(`"HTML 交付 " 与 "HTML 交付" 分裂为 ${htmlGroupCount} 个分组`);
     }
 
-    // 5. Deleting a task that is currently being edited resets the form cleanly
+    // 5. Deleting a task that is currently being edited resets the form cleanly,
+    // and editing with unsaved draft is blocked without losing typed input; switching to null-optional task clears stale fields.
     const sampleCard = page.locator('.task').filter({ hasText: '合成示例：响应式 HTML 验收' });
     await sampleCard.getByRole('button', { name: '编辑' }).click();
     if (!await page.locator('#cancel-edit').isVisible()) throw new Error('进入编辑态后未显示取消编辑按钮');
+    if (await page.locator('#wage-amount').inputValue() !== '85.00') throw new Error('编辑示例任务未正确填充时薪');
+    // Switch to task without wage/usage/api -> optional inputs must clear cleanly
+    const bareCard = page.locator('.task').filter({ hasText: 'Unbroken URL Task' });
+    await bareCard.getByRole('button', { name: '编辑' }).click();
+    if (await page.locator('#wage-amount').inputValue() !== '' || await page.locator('#usage-before').inputValue() !== '') {
+      throw new Error('切换到无可选字段的任务时残留了上一条任务的输入值');
+    }
+    // Type unsaved draft -> clicking Edit on another card must block & preserve draft
+    await page.locator('#name').fill('草稿不得被编辑按钮覆盖');
+    await sampleCard.getByRole('button', { name: '编辑' }).click();
+    if (await page.locator('#name').inputValue() !== '草稿不得被编辑按钮覆盖' || !await page.locator('#form-error').isVisible()) {
+      throw new Error('未保存草稿在点击编辑按钮时被静默覆盖');
+    }
+    await page.locator('#reset-form').click();
+
+    await sampleCard.getByRole('button', { name: '编辑' }).click();
     await sampleCard.getByRole('button', { name: '删除' }).click();
     await page.getByRole('button', { name: '确认' }).click();
     if (await page.locator('#cancel-edit').isVisible()) throw new Error('删除正在编辑的任务后未调用 resetForm 退出编辑态');
@@ -194,7 +211,7 @@ function attachNetworkAndErrorGuards(page, errors, externalRequests) {
       console.log(`viewport ${viewport.width}x${viewport.height}: scrollWidth=${metrics.scroll}, minButton=${Math.round(metrics.minButton)}, dlCols=${metrics.dlCols}, toolbarRows=${metrics.toolbarRows}`);
     }
 
-    // 9. Dark/Light theme toggle (verify zero white button background in dark mode) & EN/ZH switcher
+    // 9. Dark/Light theme toggle (verify zero white button background AND zero reload FOUC) & EN/ZH switcher
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('#theme-toggle').click();
     const darkCheck = await page.evaluate(() => ({
@@ -205,6 +222,43 @@ function attachNetworkAndErrorGuards(page, errors, externalRequests) {
     if (darkCheck.theme !== 'dark') throw new Error('深色模式未生效');
     if (darkCheck.resetBg === 'rgb(255, 255, 255)') throw new Error('深色模式下按钮出现白色背景闪白');
     await page.screenshot({ path: path.join(screenshotDir, 'ledger-1440-dark.png'), fullPage: false });
+
+    // Verify zero dark-mode FOUC across full reload lifecycle (loading -> interactive -> complete)
+    const foucContext = await browser.newContext();
+    await foucContext.addInitScript(() => {
+      try { localStorage.setItem('taskEffortLedger.theme.v1', 'dark'); } catch (e) {}
+      window.__themeTrace = { sawLight: false, states: [] };
+      const record = (phase) => {
+        const dt = document.documentElement ? document.documentElement.getAttribute('data-theme') : null;
+        if (dt === 'light') window.__themeTrace.sawLight = true;
+        window.__themeTrace.states.push({ phase, readyState: document.readyState, dataTheme: dt });
+      };
+      record('init');
+      const obs = new MutationObserver(() => record('mutation'));
+      if (document.documentElement) obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      document.addEventListener('DOMContentLoaded', () => {
+        record('dcl');
+        window.__themeTrace.bgAtDcl = getComputedStyle(document.documentElement).backgroundColor;
+      });
+      window.addEventListener('load', () => {
+        record('load');
+        window.__themeTrace.bgAtLoad = getComputedStyle(document.documentElement).backgroundColor;
+      });
+    });
+    const foucPage = await foucContext.newPage();
+    attachNetworkAndErrorGuards(foucPage, errors, externalRequests);
+    await foucPage.goto(url);
+    await foucPage.reload();
+    const foucTrace = await foucPage.evaluate(() => window.__themeTrace);
+    if (foucTrace.sawLight) throw new Error('深色模式刷新过程出现 data-theme="light" FOUC 闪白: ' + JSON.stringify(foucTrace));
+    if (foucTrace.bgAtDcl === 'rgb(244, 247, 247)' || foucTrace.bgAtLoad === 'rgb(244, 247, 247)') {
+      throw new Error('深色模式刷新出现浅色背景闪白: ' + JSON.stringify(foucTrace));
+    }
+    if (await foucPage.evaluate(() => document.documentElement.getAttribute('data-theme')) !== 'dark') {
+      throw new Error('深色模式刷新后未保持 data-theme="dark"');
+    }
+    await foucContext.close();
+
     await page.locator('#theme-toggle').click();
 
     await page.locator('#lang-toggle').click();
@@ -218,6 +272,43 @@ function attachNetworkAndErrorGuards(page, errors, externalRequests) {
     if (await page.evaluate(() => document.documentElement.getAttribute('lang')) !== 'zh-CN') {
       throw new Error('切回中文失败');
     }
+
+    // 9b. Dedicated ?lang=en audit: zero Chinese leakage in aria-labels, empty-form validation, invalid import, and corrupt storage
+    const enContext = await browser.newContext();
+    const enPage = await enContext.newPage();
+    attachNetworkAndErrorGuards(enPage, errors, externalRequests);
+    const enUrl = pathToFileURL(path.resolve(__dirname, '..', entryFile)).href + '?today=2026-10-29&lang=en';
+    await enPage.goto(enUrl);
+    const cjkAria = await enPage.evaluate(() => {
+      const re = /[\u4e00-\u9fff]/;
+      return Array.from(document.querySelectorAll('[aria-label]'))
+        .map(el => ({ id: el.id || el.className, label: el.getAttribute('aria-label') || '' }))
+        .filter(x => re.test(x.label));
+    });
+    if (cjkAria.length) throw new Error('EN 模式下 aria-label 仍泄漏中文: ' + JSON.stringify(cjkAria));
+
+    await enPage.locator('#save-task').click();
+    const enFormErr = await enPage.locator('#form-error').textContent();
+    if (!enFormErr || /[\u4e00-\u9fff]/.test(enFormErr)) throw new Error('EN 模式下空表提交校验报错泄漏中文: ' + enFormErr);
+
+    await enPage.locator('#import-file').setInputFiles(path.join(__dirname, 'invalid-import.json'));
+    await enPage.locator('#status').waitFor({ state: 'visible', timeout: 5000 });
+    const enImportErr = await enPage.locator('#status').textContent();
+    if (!/Import failed/i.test(enImportErr) || /[\u4e00-\u9fff]/.test(enImportErr)) {
+      throw new Error('EN 模式下非法导入报错泄漏中文: ' + enImportErr);
+    }
+    await enContext.close();
+
+    const enCorruptContext = await browser.newContext();
+    await enCorruptContext.addInitScript(() => localStorage.setItem('taskEffortLedger.v1', '{broken-en'));
+    const enCorruptPage = await enCorruptContext.newPage();
+    attachNetworkAndErrorGuards(enCorruptPage, errors, externalRequests);
+    await enCorruptPage.goto(enUrl);
+    const enCorruptText = await enCorruptPage.locator('#storage-warning-text').textContent();
+    if (!/Invalid JSON/i.test(enCorruptText) || /[\u4e00-\u9fff]/.test(enCorruptText)) {
+      throw new Error('EN 模式下损坏存储横幅泄漏中文: ' + enCorruptText);
+    }
+    await enCorruptContext.close();
 
     // 10. Offline state via browser network toggle
     await context.setOffline(true);

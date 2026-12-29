@@ -13,15 +13,17 @@
 
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function obj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function isEn(lang) { return lang === 'en'; }
   function validDate(v) {
     if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
     var p = v.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
     return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];
   }
-  function text(v, label, max, empty) {
-    if (typeof v !== 'string') return label + '必须是文本';
-    if (!empty && !v.trim()) return label + '不能为空';
-    if (v.length > max) return label + '不能超过 ' + max + ' 个字符';
+  function text(v, label, max, empty, lang) {
+    var en = isEn(lang);
+    if (typeof v !== 'string') return en ? (label + ' must be text') : (label + '必须是文本');
+    if (!empty && !v.trim()) return en ? (label + ' is required') : (label + '不能为空');
+    if (v.length > max) return en ? (label + ' cannot exceed ' + max + ' characters') : (label + '不能超过 ' + max + ' 个字符');
     return null;
   }
   function validId(v) { return typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v); }
@@ -45,45 +47,61 @@
     return 'task_' + Date.now().toString(36) + '_' + idCounter.toString(36);
   }
 
-  function validateApi(api) {
+  function validateApi(api, lang) {
+    var en = isEn(lang);
     if (api === null) return null;
-    if (!obj(api)) return 'API 费用必须为空或对象';
-    if (!validCurrency(api.currency)) return 'API 费用币种必须是 3 位大写字母';
-    if (!Number.isSafeInteger(api.amountCents) || api.amountCents < 0 || api.amountCents > MAX_CENTS) return 'API 费用必须是非负、有限且以分为单位的整数';
+    if (!obj(api)) return en ? 'API cost must be null or an object' : 'API 费用必须为空或对象';
+    if (!validCurrency(api.currency)) return en ? 'API currency must be 3 uppercase letters' : 'API 费用币种必须是 3 位大写字母';
+    if (!Number.isSafeInteger(api.amountCents) || api.amountCents < 0 || api.amountCents > MAX_CENTS) {
+      return en ? 'API cost must be a non-negative finite integer in cents' : 'API 费用必须是非负、有限且以分为单位的整数';
+    }
     return null;
   }
-  function validateWage(wage) {
+  function validateWage(wage, lang) {
+    var en = isEn(lang);
     if (wage === null) return null;
-    if (!obj(wage)) return '人工时薪必须为空或对象';
-    if (!validCurrency(wage.currency)) return '人工时薪币种必须是 3 位大写字母';
-    if (!Number.isSafeInteger(wage.centsPerHour) || wage.centsPerHour < 0 || wage.centsPerHour > MAX_CENTS) return '人工时薪必须是非负、有限且以分为单位的整数';
+    if (!obj(wage)) return en ? 'Hourly wage must be null or an object' : '人工时薪必须为空或对象';
+    if (!validCurrency(wage.currency)) return en ? 'Hourly wage currency must be 3 uppercase letters' : '人工时薪币种必须是 3 位大写字母';
+    if (!Number.isSafeInteger(wage.centsPerHour) || wage.centsPerHour < 0 || wage.centsPerHour > MAX_CENTS) {
+      return en ? 'Hourly wage must be a non-negative finite integer in cents' : '人工时薪必须是非负、有限且以分为单位的整数';
+    }
     return null;
   }
-  function validateUsage(u) {
+  function validateUsage(u, lang) {
+    var en = isEn(lang);
     if (u === null) return null;
-    if (!obj(u)) return '订阅额度观察必须为空或对象';
-    if (USAGE_UNITS.indexOf(u.unit) < 0) return '订阅额度单位不支持';
-    if (!validFinite(u.before) || !validFinite(u.after) || u.before < 0 || u.after < 0) return '订阅额度前后值必须是非负有限数字';
-    if (typeof u.comparable !== 'boolean' || typeof u.reset !== 'boolean') return '订阅额度的可比和重置标记必须是布尔值';
-    var e = text(u.windowLabel, '额度窗口', 200, false); if (e) return e;
-    e = text(u.unitLabel || '', '自定义单位', 80, u.unit !== 'other'); if (e) return e;
+    if (!obj(u)) return en ? 'Subscription usage must be null or an object' : '订阅额度观察必须为空或对象';
+    if (USAGE_UNITS.indexOf(u.unit) < 0) return en ? 'Unsupported subscription usage unit' : '订阅额度单位不支持';
+    if (!validFinite(u.before) || !validFinite(u.after) || u.before < 0 || u.after < 0) {
+      return en ? 'Subscription usage before/after values must be non-negative finite numbers' : '订阅额度前后值必须是非负有限数字';
+    }
+    if (typeof u.comparable !== 'boolean' || typeof u.reset !== 'boolean') {
+      return en ? 'Subscription usage comparable and reset flags must be booleans' : '订阅额度的可比和重置标记必须是布尔值';
+    }
+    var e = text(u.windowLabel, en ? 'Quota window' : '额度窗口', 200, false, lang); if (e) return e;
+    var unitLabelValue = own(u, 'unitLabel') && u.unitLabel !== undefined ? u.unitLabel : '';
+    e = text(unitLabelValue, en ? 'Custom unit' : '自定义单位', 80, u.unit !== 'other', lang); if (e) return e;
     return null;
   }
-  function validateTask(t) {
-    if (!obj(t)) return '任务必须是对象';
-    if (own(t, 'synthetic') && typeof t.synthetic !== 'boolean') return 'synthetic 必须是布尔值';
-    if (!validId(t.id)) return 'id 必须是 1–64 位字母、数字、下划线或连字符';
-    var e = text(t.name, '任务名', 200, false); if (e) return e;
-    e = text(t.type, '任务类型', 120, false); if (e) return e;
-    e = text(t.model, '模型', 120, false); if (e) return e;
-    e = text(t.acceptance, '验收条件', MAX_TEXT, false); if (e) return e;
-    e = text(t.notes || '', '备注', MAX_TEXT, true); if (e) return e;
-    if (!validDate(t.date)) return '日期必须是真实存在的 YYYY-MM-DD';
-    if (OUTCOMES.indexOf(t.outcome) < 0) return '结果必须是 pending / passed / failed';
-    if (!validMinutes(t.workMinutes) || !validMinutes(t.reworkMinutes)) return '工作和返工分钟必须是 0–' + MAX_MINUTES + ' 的整数';
-    e = validateApi(t.api); if (e) return e;
-    e = validateWage(t.wage); if (e) return e;
-    e = validateUsage(t.subscriptionUsage); if (e) return e;
+  function validateTask(t, lang) {
+    var en = isEn(lang);
+    if (!obj(t)) return en ? 'Task must be an object' : '任务必须是对象';
+    if (own(t, 'synthetic') && typeof t.synthetic !== 'boolean') return en ? 'synthetic must be a boolean' : 'synthetic 必须是布尔值';
+    if (!validId(t.id)) return en ? 'id must be 1–64 letters, digits, underscores, or hyphens' : 'id 必须是 1–64 位字母、数字、下划线或连字符';
+    var e = text(t.name, en ? 'Task name' : '任务名', 200, false, lang); if (e) return e;
+    e = text(t.type, en ? 'Task type' : '任务类型', 120, false, lang); if (e) return e;
+    e = text(t.model, en ? 'Model' : '模型', 120, false, lang); if (e) return e;
+    e = text(t.acceptance, en ? 'Acceptance criteria' : '验收条件', MAX_TEXT, false, lang); if (e) return e;
+    var notesValue = own(t, 'notes') && t.notes !== undefined ? t.notes : '';
+    e = text(notesValue, en ? 'Notes' : '备注', MAX_TEXT, true, lang); if (e) return e;
+    if (!validDate(t.date)) return en ? 'Date must be a valid calendar date (YYYY-MM-DD)' : '日期必须是真实存在的 YYYY-MM-DD';
+    if (OUTCOMES.indexOf(t.outcome) < 0) return en ? 'Outcome must be pending, passed, or failed' : '结果必须是 pending / passed / failed';
+    if (!validMinutes(t.workMinutes) || !validMinutes(t.reworkMinutes)) {
+      return en ? ('Work and rework minutes must be integers between 0 and ' + MAX_MINUTES) : ('工作和返工分钟必须是 0–' + MAX_MINUTES + ' 的整数');
+    }
+    e = validateApi(t.api, lang); if (e) return e;
+    e = validateWage(t.wage, lang); if (e) return e;
+    e = validateUsage(t.subscriptionUsage, lang); if (e) return e;
     return null;
   }
   function cleanTask(t) {
@@ -92,26 +110,29 @@
       acceptance: t.acceptance.trim(), outcome: t.outcome, workMinutes: t.workMinutes,
       reworkMinutes: t.reworkMinutes, api: t.api === null ? null : { currency: t.api.currency.trim().toUpperCase(), amountCents: t.api.amountCents },
       subscriptionUsage: t.subscriptionUsage === null ? null : {
-        unit: t.subscriptionUsage.unit, unitLabel: (t.subscriptionUsage.unitLabel || '').trim(),
+        unit: t.subscriptionUsage.unit, unitLabel: (typeof t.subscriptionUsage.unitLabel === 'string' ? t.subscriptionUsage.unitLabel : '').trim(),
         before: t.subscriptionUsage.before, after: t.subscriptionUsage.after,
         windowLabel: t.subscriptionUsage.windowLabel.trim(), comparable: t.subscriptionUsage.comparable,
         reset: t.subscriptionUsage.reset
       },
       wage: t.wage === null ? null : { currency: t.wage.currency.trim().toUpperCase(), centsPerHour: t.wage.centsPerHour },
-      notes: (t.notes || '').trim(), synthetic: own(t, 'synthetic') ? t.synthetic : false
+      notes: (typeof t.notes === 'string' ? t.notes : '').trim(), synthetic: own(t, 'synthetic') ? t.synthetic : false
     };
   }
   function emptyState() { return { version: VERSION, synthetic: false, tasks: [] }; }
-  function validateState(raw) {
-    if (!obj(raw)) return { ok: false, error: '备份内容必须是对象' };
-    if (raw.version !== VERSION) return { ok: false, error: '不支持的版本号' };
-    if (typeof raw.synthetic !== 'boolean') return { ok: false, error: 'synthetic 必须是布尔值' };
-    if (!Array.isArray(raw.tasks) || raw.tasks.length > MAX_TASKS) return { ok: false, error: 'tasks 必须是最多 ' + MAX_TASKS + ' 条的数组' };
+  function validateState(raw, lang) {
+    var en = isEn(lang);
+    if (!obj(raw)) return { ok: false, error: en ? 'Backup payload must be an object' : '备份内容必须是对象' };
+    if (raw.version !== VERSION) return { ok: false, error: en ? 'Unsupported schema version' : '不支持的版本号' };
+    if (typeof raw.synthetic !== 'boolean') return { ok: false, error: en ? 'synthetic must be a boolean' : 'synthetic 必须是布尔值' };
+    if (!Array.isArray(raw.tasks) || raw.tasks.length > MAX_TASKS) {
+      return { ok: false, error: en ? ('tasks must be an array of at most ' + MAX_TASKS + ' items') : ('tasks 必须是最多 ' + MAX_TASKS + ' 条的数组') };
+    }
     var ids = new Set(), tasks = [];
     for (var i = 0; i < raw.tasks.length; i++) {
-      var e = validateTask(raw.tasks[i]);
-      if (e) return { ok: false, error: '任务 #' + (i + 1) + '：' + e };
-      if (ids.has(raw.tasks[i].id)) return { ok: false, error: '任务 #' + (i + 1) + '：id 重复' };
+      var e = validateTask(raw.tasks[i], lang);
+      if (e) return { ok: false, error: en ? ('Task #' + (i + 1) + ': ' + e) : ('任务 #' + (i + 1) + '：' + e) };
+      if (ids.has(raw.tasks[i].id)) return { ok: false, error: en ? ('Task #' + (i + 1) + ': duplicate id') : ('任务 #' + (i + 1) + '：id 重复') };
       ids.add(raw.tasks[i].id);
       var cleaned = cleanTask(raw.tasks[i]);
       if (!own(raw.tasks[i], 'synthetic')) cleaned.synthetic = raw.synthetic;
@@ -119,10 +140,16 @@
     }
     return { ok: true, data: { version: VERSION, synthetic: tasks.some(function (t) { return t.synthetic; }), tasks: tasks } };
   }
-  function validateImport(input) {
+  function validateImport(input, lang) {
     var raw = input;
-    if (typeof input === 'string') { try { raw = JSON.parse(input); } catch (e) { return { ok: false, error: '不是合法 JSON：' + e.message }; } }
-    return validateState(raw);
+    if (typeof input === 'string') {
+      try {
+        raw = JSON.parse(input);
+      } catch (e) {
+        return { ok: false, error: isEn(lang) ? ('Invalid JSON: ' + e.message) : ('不是合法 JSON：' + e.message) };
+      }
+    }
+    return validateState(raw, lang);
   }
   function median(xs) {
     if (!xs.length) return null;
@@ -165,7 +192,7 @@
   }
   function csvSafe(v) {
     var s = String(v === null || v === undefined ? '' : v);
-    if (/^(?:[\s\u0000-\u001f]*[=+\-@|]|[\t\r])/.test(s) && s !== '-' && s !== '+') {
+    if (/^(?:[\s\u0000-\u001f]*[=+\-@|\uff1d\uff0b\uff0d\uff20\uff5c]|[\t\r])/.test(s) && s !== '-' && s !== '+') {
       s = "'" + s;
     }
     return '"' + s.replace(/"/g, '""') + '"';
@@ -270,6 +297,9 @@
     validDate: validDate,
     generateTaskId: generateTaskId,
     cleanTask: cleanTask,
+    validateApi: validateApi,
+    validateWage: validateWage,
+    validateUsage: validateUsage,
     validateTask: validateTask,
     validateState: validateState,
     validateImport: validateImport,

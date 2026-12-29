@@ -180,3 +180,53 @@ test('Markdown 导出中和 javascript: / vbscript: / data: 协议并支持英�
 test('导入文件大小上限常量为 10MB', () => {
   assert.equal(C.MAX_IMPORT_BYTES, 10 * 1024 * 1024);
 });
+
+test('EN 校验错误文案无中文残留，且收紧非字符串 notes / unitLabel 校验', () => {
+  const cjk = /[\u4e00-\u9fff]/;
+  const errName = C.validateTask(task({ name: '' }), 'en');
+  assert.match(errName, /Task name is required/);
+  assert.equal(cjk.test(errName), false);
+
+  const errDate = C.validateTask(task({ date: '2026-02-30' }), 'en');
+  assert.match(errDate, /Date must be a valid calendar date/);
+  assert.equal(cjk.test(errDate), false);
+
+  const errApi = C.validateApi({ currency: 'usd', amountCents: 10 }, 'en');
+  assert.match(errApi, /3 uppercase letters/);
+  assert.equal(cjk.test(errApi), false);
+
+  const errWage = C.validateWage({ currency: 'USD', centsPerHour: -5 }, 'en');
+  assert.match(errWage, /Hourly wage/);
+  assert.equal(cjk.test(errWage), false);
+
+  const errUsage = C.validateUsage({ unit: 'bad', before: 1, after: 1, windowLabel: 'w', comparable: true, reset: false }, 'en');
+  assert.match(errUsage, /Unsupported subscription usage unit/);
+  assert.equal(cjk.test(errUsage), false);
+
+  const errJson = C.validateImport('{bad', 'en');
+  assert.equal(errJson.ok, false);
+  assert.match(errJson.error, /Invalid JSON/);
+  assert.equal(cjk.test(errJson.error), false);
+
+  const errDup = C.validateState(state([task(), task()]), 'en');
+  assert.equal(errDup.ok, false);
+  assert.match(errDup.error, /duplicate id/);
+  assert.equal(cjk.test(errDup.error), false);
+
+  // Strict non-string rejection for notes & unitLabel (false / 0 / null must not coerce to '')
+  for (const badVal of [false, 0, null, 123]) {
+    assert.match(C.validateTask(task({ notes: badVal })), /备注必须是文本/);
+    assert.match(C.validateTask(task({ notes: badVal }), 'en'), /Notes must be text/);
+    const badUsage = { unit: 'tokens', unitLabel: badVal, before: 10, after: 5, windowLabel: 'W1', comparable: true, reset: false };
+    assert.match(C.validateUsage(badUsage), /自定义单位必须是文本/);
+    assert.match(C.validateUsage(badUsage, 'en'), /Custom unit must be text/);
+  }
+});
+
+test('csvSafe 兼容全角公式前缀 ＝ / ＋ / － / ＠ / ｜', () => {
+  assert.equal(C.csvSafe('＝SUM(A1:A2)'), '"\'＝SUM(A1:A2)"');
+  assert.equal(C.csvSafe('＋1+1'), '"\'＋1+1"');
+  assert.equal(C.csvSafe('－1+1'), '"\'－1+1"');
+  assert.equal(C.csvSafe('  ＠cmd'), '"\'  ＠cmd"');
+  assert.equal(C.csvSafe('｜calc'), '"\'｜calc"');
+});

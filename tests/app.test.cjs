@@ -389,3 +389,84 @@ test('会话草稿自动保存、中断恢复与 beforeunload 拦截', () => {
   assert.equal(reopened.node('name').value, '未提交草稿');
   assert.equal(reopened.node('draft-restored-banner').hidden, false);
 });
+
+test('表单有未保存草稿时点击编辑不会静默覆盖草稿', () => {
+  const app = setup({ initial: fixture });
+  app.node('name').value = '正在编写的草稿';
+  app.fire('task-form', 'input');
+  const card = app.node('task-list').children[0];
+  card.children[0].children[1].children[0].listeners.click(); // Edit button
+  assert.equal(app.node('name').value, '正在编写的草稿');
+  assert.equal(app.node('cancel-edit').hidden, true);
+  assert.match(app.node('form-error').textContent, /未保存/);
+});
+
+test('fillForm 切换到可选字段为 null 的任务时清空旧输入值并恢复默认 USD 币种', () => {
+  const twoTasks = {
+    version: 1,
+    synthetic: false,
+    tasks: [
+      {
+        id: 't_full', synthetic: false, name: 'Full Task', type: 'Code', date: '2026-10-29', model: 'M1',
+        acceptance: 'ok', outcome: 'passed', workMinutes: 30, reworkMinutes: 5,
+        api: { currency: 'EUR', amountCents: 1234 },
+        subscriptionUsage: { unit: 'other', unitLabel: 'units', before: 50, after: 40, windowLabel: 'Win1', comparable: false, reset: true },
+        wage: { currency: 'GBP', centsPerHour: 9500 },
+        notes: 'filled'
+      },
+      {
+        id: 't_empty', synthetic: false, name: 'Minimal Task', type: 'Code', date: '2026-10-28', model: 'M2',
+        acceptance: 'ok', outcome: 'pending', workMinutes: 10, reworkMinutes: 0,
+        api: null, subscriptionUsage: null, wage: null, notes: ''
+      }
+    ]
+  };
+  const app = setup({ initial: twoTasks });
+  const cards = app.node('task-list').children;
+  // Edit t_full first (sorted newest first -> cards[0])
+  cards[0].children[0].children[1].children[0].listeners.click();
+  assert.equal(app.node('api-amount').value, '12.34');
+  assert.equal(app.node('api-currency').value, 'EUR');
+  assert.equal(app.node('wage-amount').value, '95.00');
+  assert.equal(app.node('wage-currency').value, 'GBP');
+  assert.equal(app.node('usage-before').value, '50');
+  assert.equal(app.node('window-label').value, 'Win1');
+
+  // Switch to editing t_empty (cards[1]) -> optional inputs must be cleared & currency reset to USD
+  cards[1].children[0].children[1].children[0].listeners.click();
+  assert.equal(app.node('api-known').checked, false);
+  assert.equal(app.node('api-amount').value, '');
+  assert.equal(app.node('api-currency').value, 'USD');
+  assert.equal(app.node('usage-known').checked, false);
+  assert.equal(app.node('usage-unit').value, 'percentage_points');
+  assert.equal(app.node('unit-label').value, '');
+  assert.equal(app.node('usage-before').value, '');
+  assert.equal(app.node('usage-after').value, '');
+  assert.equal(app.node('window-label').value, '');
+  assert.equal(app.node('usage-comparable').checked, true);
+  assert.equal(app.node('usage-reset').checked, false);
+  assert.equal(app.node('wage-known').checked, false);
+  assert.equal(app.node('wage-amount').value, '');
+  assert.equal(app.node('wage-currency').value, 'USD');
+});
+
+test('?lang=en 模式下空表提交、非法导入与损坏存储横幅均无中文残留', () => {
+  const cjk = /[\u4e00-\u9fff]/;
+  const app = setup({ search: '?lang=en' });
+  // Empty submit
+  app.fire('task-form', 'submit');
+  assert.equal(app.node('form-error').hidden, false);
+  assert.equal(cjk.test(app.node('form-error').textContent), false, 'EN form validation must not contain Chinese');
+
+  // Invalid JSON import
+  app.complete(app.select(), '{not-json');
+  assert.equal(app.node('status').hidden, false);
+  assert.match(app.node('status').textContent, /Import failed/);
+  assert.equal(cjk.test(app.node('status').textContent), false, 'EN import error must not contain Chinese');
+
+  // Corrupt storage banner on load in ?lang=en
+  const corruptApp = setup({ search: '?lang=en', initial: { version: 99, synthetic: false, tasks: [] } });
+  assert.equal(corruptApp.node('storage-warning').hidden, false);
+  assert.match(corruptApp.node('storage-warning-text').textContent, /Unsupported schema version/);
+  assert.equal(cjk.test(corruptApp.node('storage-warning-text').textContent), false, 'EN storage warning must not contain Chinese');
+});
