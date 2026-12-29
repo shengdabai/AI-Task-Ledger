@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build deterministic standalone bundles
+        run: npm run build
+
+      - name: Verify committed standalone bundles have zero drift
+        run: git diff --exit-code standalone.html 单文件入口.html
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Unit and bundle parity tests
+        run: npm test
+
+      - name: Install Playwright Chromium Headless Shell
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: Run Playwright UI tests (index.html)
+        run: npm run test:ui
+
+      - name: Run Playwright UI tests (standalone.html)
+        run: node tests/ui-test.cjs standalone.html

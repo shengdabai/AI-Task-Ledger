@@ -1,0 +1,3311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 单任务投入账本 · AI Task Ledger (Offline Effort, Cost &amp; Quota Tracker)</title>
+  <meta name="description" content="100% offline, zero-network browser ledger to log AI task work minutes, rework, multi-currency API costs, subscription quota windows, and verifiable acceptance outcomes without fake conversion.">
+  <meta name="theme-color" content="#0b525b">
+  <link rel="canonical" href="https://shengdabai.github.io/AI-Task-Ledger/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b525b'/%3E%3Cpath d='M18 18h28v6H18zm0 12h20v6H18zm0 12h28v6H18z' fill='%23f4f8f7'/%3E%3Ccircle cx='44' cy='33' r='4' fill='%235eead4'/%3E%3C/svg%3E">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AI Task Ledger">
+  <meta property="og:title" content="AI Task Ledger — Offline AI Task Effort, Cost &amp; Quota Ledger">
+  <meta property="og:description" content="Track human minutes, rework, multi-currency API spend, and subscription quota deltas locally with zero telemetry and strict JSON/CSV/Markdown exports.">
+  <meta property="og:url" content="https://shengdabai.github.io/AI-Task-Ledger/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="AI Task Ledger — Offline AI Effort &amp; Cost Tracker">
+  <meta name="twitter:description" content="Zero-network browser ledger for real AI task effort, rework, multi-currency API costs, and verifiable outcomes.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AI Task Ledger",
+    "alternateName": "AI 单任务投入账本",
+    "url": "https://shengdabai.github.io/AI-Task-Ledger/",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Web Browser (Offline Local)",
+    "softwareVersion": "2.0.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "description": "100% offline browser ledger for recording AI task work minutes, rework minutes, multi-currency API costs, optional hourly wage estimates, and subscription quota observations.",
+    "author": {
+      "@type": "Organization",
+      "name": "Z-Turns",
+      "url": "https://zturnsgo.com",
+      "email": "tony@zturnsgo.com"
+    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "AI Task Ledger Offline Core",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock"
+      },
+      {
+        "@type": "Offer",
+        "name": "AI Task Ledger Pro Pure-Digital Companion Kit",
+        "price": "19",
+        "priceCurrency": "USD",
+        "url": "https://zturnsgo.com/pricing?pack=ai-task-ledger-pro&utm_source=ai-task-ledger",
+        "availability": "https://schema.org/InStock"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does AI Task Ledger send my task logs or API spend to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. AI Task Ledger runs 100% locally in your browser with zero external requests, zero accounts, and zero telemetry. Data stays in browser storage and exports cleanly to JSON, CSV, or Markdown."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why are unknown API costs tracked separately instead of defaulting to zero?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Treating unbilled or unknown API costs as 0 understates true spend. The ledger stores unknown costs as null and reports an explicit unknown count alongside known per-currency totals."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the ledger convert subscription quota points into USD or tokens?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Percentage points, requests, tokens, credits, and currency amounts are distinct units. Quota deltas are recorded only within comparable, non-reset windows and are never converted into money."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use AI Task Ledger offline as a single HTML file?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Both standalone.html and the synced legacy single-file entry embed all CSS and JavaScript deterministically from source, working fully offline without a build step or internet connection."
+        }
+      }
+    ]
+  }
+  </script>
+  <script id="theme-init">try{if(localStorage.getItem('taskEffortLedger.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+  <style>
+/* TOKENS — breakpoints: tablet 960px, compact 720px, narrow 420px. */
+:root {
+  color-scheme: light;
+  --ink: #13252c;
+  --muted: #4b5f68;
+  --paper: #f4f7f7;
+  --surface: #ffffff;
+  --surface-subtle: #edf3f4;
+  --line: #c2d1d6;
+  --brand: #0b525b;
+  --brand-hover: #083f47;
+  --brand-ink: #ffffff;
+  --hero-bg: #0b4a52;
+  --hero-bg-end: #103b47;
+  --hero-ink: #f7fbfb;
+  --hero-muted: #d5e6e8;
+  --hero-btn-bg: rgba(255, 255, 255, 0.08);
+  --hero-btn-hover: rgba(255, 255, 255, 0.18);
+  --hero-btn-border: rgba(255, 255, 255, 0.55);
+  --hero-danger-bg: rgba(185, 28, 28, 0.28);
+  --hero-danger-hover: rgba(185, 28, 28, 0.44);
+  --hero-danger-border: #fca5a5;
+  --hero-danger-ink: #fff5f5;
+  --btn-bg: #ffffff;
+  --btn-hover: #eaf2f3;
+  --btn-border: #0b525b;
+  --btn-ink: #0b525b;
+  --btn-disabled-bg: #eef2f3;
+  --danger: #9f1d24;
+  --danger-bg: #fff1f1;
+  --danger-border: #e5a3a7;
+  --danger-hover-bg: #fde2e4;
+  --warn: #7a4b00;
+  --warn-bg: #fff8e6;
+  --warn-border: #e6c677;
+  --ok-bg: #e7f6ef;
+  --ok-ink: #0e523a;
+  --ok-border: #9bd3ba;
+  --badge-bg: #e8f1f3;
+  --badge-ink: #1c444d;
+  --partial-bg: #fff3dc;
+  --partial-ink: #7a4b00;
+  --pro-bg: #f0f6f7;
+  --focus: #d97706;
+  --shadow: 0 8px 24px rgba(15, 34, 42, 0.07);
+  --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --radius: 0.65rem;
+  --f0: 0.85rem;
+  --f1: 1rem;
+  --f2: 1.15rem;
+  --f3: 1.48rem;
+  --f4: 2.1rem;
+  --base-size: 16px;
+  --weight: 600;
+  --regular: 400;
+  --line-height: 1.6;
+  --tight: 1.35;
+  --tracking: 0.06em;
+  --control: 2.75rem;
+  --content: 78rem;
+  --measure: 44rem;
+  --border: 1px;
+  --focus-ring: 3px;
+  --transition: 140ms;
+  --small-control: 1.35rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e8f1f3;
+  --muted: #a4bac2;
+  --paper: #0c1418;
+  --surface: #131f25;
+  --surface-subtle: #192830;
+  --line: #2d434e;
+  --brand: #34b3aa;
+  --brand-hover: #289890;
+  --brand-ink: #071b1e;
+  --hero-bg: #0f2930;
+  --hero-bg-end: #0c1e26;
+  --hero-ink: #eef7f8;
+  --hero-muted: #b8d3d8;
+  --hero-btn-bg: rgba(255, 255, 255, 0.06);
+  --hero-btn-hover: rgba(255, 255, 255, 0.14);
+  --hero-btn-border: rgba(184, 211, 216, 0.45);
+  --hero-danger-bg: rgba(220, 38, 38, 0.24);
+  --hero-danger-hover: rgba(220, 38, 38, 0.38);
+  --hero-danger-border: #f87171;
+  --hero-danger-ink: #fee2e2;
+  --btn-bg: #17272f;
+  --btn-hover: #203641;
+  --btn-border: #34b3aa;
+  --btn-ink: #7ee2db;
+  --btn-disabled-bg: #121c21;
+  --danger: #f87171;
+  --danger-bg: #2a1418;
+  --danger-border: #7f2932;
+  --danger-hover-bg: #3b1920;
+  --warn: #fbbf24;
+  --warn-bg: #272011;
+  --warn-border: #785b1b;
+  --ok-bg: #102820;
+  --ok-ink: #6ee7b7;
+  --ok-border: #1e5b47;
+  --badge-bg: #1b313a;
+  --badge-ink: #bfe6ea;
+  --partial-bg: #2d2311;
+  --partial-ink: #fcd34d;
+  --pro-bg: #15252d;
+  --focus: #fbbf24;
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--base-size);
+  line-height: var(--line-height);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+[hidden],
+.btn[hidden],
+button[hidden] {
+  display: none !important;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--s4);
+  z-index: 1000;
+  background: var(--brand);
+  color: var(--brand-ink);
+  padding: var(--s2) var(--s4);
+  border-radius: var(--radius);
+  font-weight: var(--weight);
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: var(--s3);
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+.cta-link {
+  min-height: var(--control);
+  border: var(--border) solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  padding: var(--s2) var(--s4);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: var(--weight);
+  line-height: var(--tight);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  text-decoration: none;
+  transition: background-color var(--transition) ease, border-color var(--transition) ease, color var(--transition) ease;
+}
+
+button:hover:not(:disabled),
+.cta-link:hover {
+  background: var(--btn-hover);
+}
+
+button[type="submit"],
+#import-confirm,
+.cta-link {
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+
+button[type="submit"]:hover:not(:disabled),
+#import-confirm:hover:not(:disabled),
+.cta-link:hover {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+button.danger:hover:not(:disabled) {
+  background: var(--danger-hover-bg);
+}
+
+button:disabled {
+  opacity: 0.54;
+  cursor: not-allowed;
+  background: var(--btn-disabled-bg);
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+main:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--hero-bg) 0%, var(--hero-bg-end) 100%);
+  color: var(--hero-ink);
+  padding: var(--s5) max(var(--s4), calc((100% - var(--content)) / 2));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--s5);
+}
+
+.hero-brand {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+}
+
+.kicker {
+  font-size: var(--f0);
+  font-weight: var(--weight);
+  letter-spacing: var(--tracking);
+  margin: 0;
+  color: var(--hero-muted);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: var(--weight);
+  line-height: var(--tight);
+  background: rgba(94, 234, 212, 0.16);
+  color: #ccfbf1;
+  border: 1px solid rgba(94, 234, 212, 0.42);
+}
+
+.status-pill.is-offline {
+  background: rgba(251, 191, 36, 0.22);
+  color: #fef3c7;
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.hero h1 {
+  font-size: var(--f4);
+  line-height: var(--tight);
+  margin: var(--s1) 0;
+  overflow-wrap: anywhere;
+}
+
+.hero-lead {
+  max-width: var(--measure);
+  margin: var(--s2) 0 0;
+  color: var(--hero-muted);
+  overflow-wrap: anywhere;
+}
+
+.hero-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.utility-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  justify-content: flex-end;
+}
+
+.util-btn {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.85rem;
+  font-size: var(--f0);
+  background: var(--hero-btn-bg);
+  color: var(--hero-ink);
+  border-color: var(--hero-btn-border);
+}
+
+.util-btn:hover:not(:disabled) {
+  background: var(--hero-btn-hover);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--s2);
+  justify-content: flex-end;
+}
+
+.toolbar button {
+  border-color: var(--hero-btn-border);
+  color: var(--hero-ink);
+  background: var(--hero-btn-bg);
+  white-space: nowrap;
+  padding: var(--s2) 0.85rem;
+}
+
+.toolbar button:hover:not(:disabled) {
+  background: var(--hero-btn-hover);
+}
+
+.toolbar button.danger {
+  background: var(--hero-danger-bg);
+  border-color: var(--hero-danger-border);
+  color: var(--hero-danger-ink);
+}
+
+.toolbar button.danger:hover:not(:disabled) {
+  background: var(--hero-danger-hover);
+}
+
+.toolbar button:disabled {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.58);
+  border-color: rgba(255, 255, 255, 0.3);
+  opacity: 0.65;
+}
+
+.hero-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--hero-muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+main {
+  max-width: var(--content);
+  margin: auto;
+  padding: var(--s5) var(--s4) var(--s7);
+}
+
+.panel {
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--s5);
+  margin-bottom: var(--s5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.panel h2 {
+  font-size: var(--f3);
+  line-height: var(--tight);
+  margin-top: 0;
+  margin-bottom: var(--s2);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s4);
+  margin-bottom: var(--s3);
+}
+
+.section-head > div {
+  min-width: 0;
+}
+
+.section-head p {
+  margin-top: 0;
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+  margin: 0 0 var(--s5);
+}
+
+.stats article {
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.stats span,
+.stats small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--f0);
+}
+
+.stats strong {
+  display: block;
+  font-size: var(--f3);
+  line-height: var(--tight);
+  margin: var(--s1) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+
+label {
+  display: grid;
+  gap: var(--s1);
+  font-weight: var(--weight);
+  min-width: 0;
+  align-content: start;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+  color: var(--ink);
+  min-height: var(--control);
+  line-height: var(--tight);
+}
+
+textarea {
+  resize: vertical;
+  line-height: var(--line-height);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+fieldset {
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  margin: var(--s5) 0;
+  min-width: 0;
+}
+
+legend {
+  font-size: var(--f2);
+  font-weight: var(--weight);
+  line-height: var(--tight);
+  padding: 0 var(--s2);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--control);
+  font-weight: var(--regular);
+  cursor: pointer;
+}
+
+.check input {
+  width: var(--small-control);
+  height: var(--small-control);
+  min-height: auto;
+  flex-shrink: 0;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--f0);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.status-row > .banner {
+  flex: 1 1 16rem;
+}
+
+.btn-inline {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.85rem;
+  font-size: var(--f0);
+}
+
+.banner {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  padding: var(--s3) var(--s4);
+  border: var(--border) solid var(--ok-border);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius);
+  margin: 0 0 var(--s4);
+  overflow-wrap: anywhere;
+}
+
+.banner p {
+  margin: 0;
+}
+
+.banner.warning {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  border-left-color: var(--warn);
+  color: var(--warn);
+}
+
+.danger,
+.error {
+  color: var(--danger);
+}
+
+.banner.danger,
+.confirm {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  border-left: 4px solid var(--danger);
+  color: var(--danger);
+}
+
+.loading-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border-color: var(--line);
+  border-left-color: var(--brand);
+}
+
+.spinner {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: ledger-spin 0.8s linear infinite;
+}
+
+@keyframes ledger-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error {
+  font-weight: var(--weight);
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) repeat(5, minmax(0, 1fr));
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--surface-subtle);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: var(--s3);
+}
+
+.filter-search {
+  min-width: 0;
+}
+
+.list-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.list-status-row p {
+  margin: 0;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.page-info {
+  font-size: var(--f0);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding: 0 var(--s2);
+}
+
+.task-list {
+  display: grid;
+  gap: var(--s3);
+}
+
+.task {
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  background: var(--surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+.task header > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.task h3 {
+  margin: 0 0 var(--s1);
+  font-size: var(--f2);
+  line-height: var(--tight);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: var(--s2);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: var(--weight);
+  line-height: var(--tight);
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+}
+
+.badge-partial {
+  background: var(--partial-bg);
+  color: var(--partial-ink);
+}
+
+.badge-synthetic {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.badge-passed {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.badge-failed {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.badge-pro {
+  margin-bottom: var(--s2);
+}
+
+.task dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s3);
+  margin: var(--s3) 0;
+}
+
+.task dl > div {
+  min-width: 0;
+}
+
+.task dt {
+  color: var(--muted);
+  font-size: var(--f0);
+}
+
+.task dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.task .acceptance {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  margin: var(--s2) 0;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+
+.summary-card {
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s4);
+  background: var(--surface-subtle);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.summary-card h3 {
+  margin-top: 0;
+  line-height: var(--tight);
+}
+
+.empty-state {
+  padding: var(--s6) var(--s4);
+  text-align: center;
+  color: var(--muted);
+  border: var(--border) dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+}
+
+.empty-state h3 {
+  margin: 0 0 var(--s2);
+  color: var(--ink);
+  font-size: var(--f2);
+  line-height: var(--tight);
+}
+
+.empty-state p {
+  margin: 0 auto var(--s4);
+  max-width: 34rem;
+}
+
+.empty-state .actions {
+  justify-content: center;
+  margin-top: 0;
+}
+
+.pro-kit-card {
+  background: var(--pro-bg);
+  border-style: solid;
+}
+
+.pro-kit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s5);
+}
+
+.pro-kit-head > div:first-child {
+  min-width: 0;
+}
+
+.pro-kit-cta {
+  flex-shrink: 0;
+}
+
+.site-footer {
+  border-top: var(--border) solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  padding: var(--s5) max(var(--s4), calc((100% - var(--content)) / 2));
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--f0);
+}
+
+.footer-inner p {
+  margin: 0;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+
+.footer-links a {
+  color: var(--btn-ink);
+  font-weight: var(--weight);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 960px) {
+  .hero-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-controls {
+    align-items: flex-start;
+  }
+
+  .utility-bar,
+  .toolbar {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .hero-hint {
+    text-align: left;
+  }
+
+  .pro-kit-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    padding: var(--s5) var(--s4);
+  }
+
+  .hero h1 {
+    font-size: var(--f3);
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-grid,
+  .summary-grid,
+  .filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wide,
+  .filter-search {
+    grid-column: auto;
+  }
+
+  .section-head,
+  .task header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .task dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .toolbar button,
+  .actions button,
+  .pro-kit-cta .cta-link {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  main {
+    padding: var(--s4) var(--s3) var(--s6);
+  }
+
+  .hero {
+    padding: var(--s4) var(--s3);
+  }
+
+  .panel {
+    padding: var(--s4) var(--s3);
+  }
+
+  .stats,
+  .task dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .utility-bar button {
+    flex: 1 1 auto;
+  }
+
+  .pagination button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content" data-i18n="skipToMain">跳到主要内容</a>
+
+<header class="hero">
+  <div class="hero-top">
+    <div class="hero-brand">
+      <div class="hero-badges">
+        <p class="kicker" data-i18n="kicker">本机记录 · 不联网</p>
+        <span id="offline-badge" class="status-pill" role="status" aria-live="polite">本机离线架构 · 零网络请求</span>
+      </div>
+      <h1 data-i18n="appTitle">AI 单任务投入账本</h1>
+      <p class="hero-lead" data-i18n="heroLead">把人工时间、返工、API 费用和订阅额度分开记录。第一步：新增一个已做过的任务，写清可观察的验收条件。</p>
+    </div>
+    <div class="hero-controls">
+      <div class="utility-bar" role="group" aria-label="界面设置" data-i18n-aria-label="ariaInterfaceSettings">
+        <button id="lang-toggle" class="util-btn" type="button" aria-label="切换中英文界面" data-i18n-aria-label="ariaLangToggle">EN / 中文</button>
+        <button id="theme-toggle" class="util-btn" type="button" aria-pressed="false" data-i18n="themeToDark">深色模式</button>
+      </div>
+      <div class="toolbar" role="group" aria-label="数据操作" data-i18n-aria-label="ariaDataActions">
+        <button id="load-sample" type="button" data-i18n="loadSample">载入合成示例</button>
+        <button id="export-json" type="button" aria-describedby="toolbar-disabled-hint" data-i18n="exportJson">导出 JSON 备份</button>
+        <button id="pick-import" type="button" data-i18n="importJson">导入 JSON 备份</button>
+        <input id="import-file" class="visually-hidden" type="file" accept="application/json,.json" tabindex="-1">
+        <button id="clear-all" class="danger" type="button" aria-describedby="toolbar-disabled-hint" data-i18n="clearAll">清空全部任务</button>
+      </div>
+      <p id="toolbar-disabled-hint" class="hero-hint" hidden></p>
+    </div>
+  </div>
+</header>
+
+<main id="main-content" tabindex="-1">
+  <div id="loading-indicator" class="banner loading-banner" role="status" aria-live="polite" aria-busy="true" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="loading-text" data-i18n="loadingDefault">处理中，请稍候…</span>
+    <button id="cancel-loading" class="btn-inline" type="button" hidden data-i18n="cancelOperation">取消操作</button>
+  </div>
+
+  <p id="today-banner" class="banner" hidden></p>
+  <p id="sample-banner" class="banner warning" hidden data-i18n="sampleBanner">账本中含合成示例。每条任务会单独标记身份，导出文件会保留该标记。</p>
+
+  <div id="permission-denied-banner" class="banner danger" role="alert" hidden>
+    <p id="permission-denied-text"></p>
+    <div class="actions">
+      <button id="export-permission-recovery" class="danger" type="button" data-i18n="exportRecovery">导出当前内存与有效草稿 JSON 备份</button>
+    </div>
+  </div>
+
+  <div id="storage-warning" class="banner danger" role="alert" hidden>
+    <p id="storage-warning-text"></p>
+    <div class="actions">
+      <button id="export-corrupt" class="danger" type="button" hidden data-i18n="exportCorrupt">下载损坏的原始存储文本</button>
+      <button id="export-recovery" class="danger" type="button" data-i18n="exportRecovery">导出当前内存与有效草稿 JSON 备份</button>
+    </div>
+  </div>
+
+  <div id="draft-restored-banner" class="banner warning" role="status" aria-live="polite" hidden>
+    <p id="draft-restored-text" data-i18n="draftRestored">检测到上次未提交的表单草稿（部分完成），已自动恢复。</p>
+    <div class="actions">
+      <button id="discard-restored-draft" type="button" data-i18n="discardDraft">丢弃草稿</button>
+    </div>
+  </div>
+
+  <div id="status-wrap" class="status-row">
+    <p id="status" class="banner" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+    <button id="undo-reset-btn" class="btn-inline" type="button" hidden data-i18n="undoReset">撤销刚才的表单重置</button>
+  </div>
+
+  <section id="confirm-panel" class="panel confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text" hidden>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button id="confirm-yes" class="danger" type="button" data-i18n="confirmYes">确认</button>
+      <button id="confirm-no" type="button" data-i18n="confirmNo">取消</button>
+    </div>
+  </section>
+
+  <section id="import-panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="import-heading" hidden>
+    <h2 id="import-heading" data-i18n="importHeading">确认导入 JSON 备份</h2>
+    <p id="import-preview"></p>
+    <div class="actions">
+      <button id="import-confirm" type="button" data-i18n="importConfirm">确认替换当前数据</button>
+      <button id="import-cancel" type="button" data-i18n="importCancel">取消导入</button>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="账本总览" data-i18n-aria-label="ariaLedgerStats">
+    <article>
+      <span data-i18n="statTasksLabel">本人 / 全部任务</span>
+      <strong id="stat-tasks">0 / 0</strong>
+      <small data-i18n="statTasksHint">合成示例不进入指标</small>
+    </article>
+    <article>
+      <span data-i18n="statPassedLabel">本人记录验收通过</span>
+      <strong id="stat-passed">0</strong>
+      <small data-i18n="statPassedHint">结果为“通过”</small>
+    </article>
+    <article>
+      <span data-i18n="statUnknownLabel">本人记录 API 费用未知</span>
+      <strong id="stat-unknown">0</strong>
+      <small data-i18n="statUnknownHint">未知不会按 0 计算</small>
+    </article>
+    <article>
+      <span data-i18n="statMinutesLabel">本人记录总分钟</span>
+      <strong id="stat-minutes">0</strong>
+      <small data-i18n="statMinutesHint">工作 + 返工</small>
+    </article>
+  </section>
+
+  <section class="panel" aria-labelledby="form-title">
+    <div class="section-head">
+      <div>
+        <h2 id="form-title" data-i18n="formTitleAdd">新增任务</h2>
+        <p data-i18n="formSubtitle">返工分钟只填修复、重做和复验，不要重复计入工作分钟。</p>
+      </div>
+      <button id="reset-form" type="button" data-i18n="resetForm">重置表单</button>
+    </div>
+    <datalist id="currency-list">
+      <option value="USD"></option>
+      <option value="CNY"></option>
+      <option value="EUR"></option>
+      <option value="GBP"></option>
+    </datalist>
+    <form id="task-form" novalidate autocomplete="off">
+      <div class="form-grid">
+        <label><span data-i18n="fieldName">任务名</span><input id="name" maxlength="200" required></label>
+        <label><span data-i18n="fieldType">任务类型</span><input id="type" maxlength="120" required placeholder="例如：HTML 交付" data-i18n-placeholder="placeholderType"></label>
+        <label><span data-i18n="fieldDate">日期</span><input id="date" type="date" required></label>
+        <label><span data-i18n="fieldModel">使用的模型</span><input id="model" maxlength="120" required></label>
+        <label class="wide"><span data-i18n="fieldAcceptance">可观察的验收条件</span><textarea id="acceptance" maxlength="1000" rows="2" required></textarea></label>
+        <label><span data-i18n="fieldOutcome">结果</span>
+          <select id="outcome">
+            <option value="pending" data-i18n="outcomePending">待验收</option>
+            <option value="passed" data-i18n="outcomePassed">通过</option>
+            <option value="failed" data-i18n="outcomeFailed">未通过</option>
+          </select>
+        </label>
+        <label><span data-i18n="fieldWorkMinutes">工作分钟</span><input id="work-minutes" type="number" min="0" max="1000000" step="1" value="0" required></label>
+        <label><span data-i18n="fieldReworkMinutes">返工分钟</span><input id="rework-minutes" type="number" min="0" max="1000000" step="1" value="0" required></label>
+      </div>
+      <fieldset>
+        <legend data-i18n="legendApi">API 费用</legend>
+        <p class="hint" data-i18n="hintApi">没有账单或无法确认时选“未知”。未知不会被计为 0。</p>
+        <label class="check"><input id="api-known" type="checkbox"><span data-i18n="checkApiKnown">我知道这项任务的 API 费用</span></label>
+        <div id="api-fields" class="form-grid" hidden>
+          <label><span data-i18n="fieldApiAmount">费用金额</span><input id="api-amount" inputmode="decimal" placeholder="0.00"></label>
+          <label><span data-i18n="fieldCurrency">币种</span><input id="api-currency" list="currency-list" maxlength="3" value="USD"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="legendUsage">订阅额度观察</legend>
+        <p class="hint" data-i18n="hintUsage">只记录页面显示的前后值。百分点、token、请求数和金额不是同一种单位，账本不会自动换算。</p>
+        <label class="check"><input id="usage-known" type="checkbox"><span data-i18n="checkUsageKnown">我记录了同一额度窗口的前后值</span></label>
+        <div id="usage-fields" class="form-grid" hidden>
+          <label><span data-i18n="fieldUsageUnit">单位</span>
+            <select id="usage-unit">
+              <option value="percentage_points" data-i18n="unitPct">百分点</option>
+              <option value="tokens" data-i18n="unitTokens">token</option>
+              <option value="requests" data-i18n="unitRequests">请求数</option>
+              <option value="credits" data-i18n="unitCredits">额度点数</option>
+              <option value="minutes" data-i18n="unitMinutes">分钟</option>
+              <option value="other" data-i18n="unitOther">其他</option>
+            </select>
+          </label>
+          <label id="unit-label-wrap" hidden><span data-i18n="fieldUnitLabel">自定义单位</span><input id="unit-label" maxlength="80"></label>
+          <label><span data-i18n="fieldUsageBefore">观察前</span><input id="usage-before" inputmode="decimal"></label>
+          <label><span data-i18n="fieldUsageAfter">观察后</span><input id="usage-after" inputmode="decimal"></label>
+          <label class="wide"><span data-i18n="fieldWindowLabel">额度窗口</span><input id="window-label" maxlength="200" placeholder="例如：2026-10-29 当日窗口" data-i18n-placeholder="placeholderWindow"></label>
+          <label class="check"><input id="usage-comparable" type="checkbox" checked><span data-i18n="checkComparable">前后值来自可比较的同一窗口</span></label>
+          <label class="check"><input id="usage-reset" type="checkbox"><span data-i18n="checkReset">观察期间窗口发生重置</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="legendWage">人工成本估算（可选）</legend>
+        <p class="hint" data-i18n="hintWage">时薪必须由你明确填写。账本只计算同币种金额，不自动换汇。</p>
+        <label class="check"><input id="wage-known" type="checkbox"><span data-i18n="checkWageKnown">使用人工时薪估算</span></label>
+        <div id="wage-fields" class="form-grid" hidden>
+          <label><span data-i18n="fieldWageAmount">时薪金额</span><input id="wage-amount" inputmode="decimal" placeholder="85.00"></label>
+          <label><span data-i18n="fieldCurrency">币种</span><input id="wage-currency" list="currency-list" maxlength="3" value="USD"></label>
+        </div>
+      </fieldset>
+      <label><span data-i18n="fieldNotes">备注</span><textarea id="notes" maxlength="1000" rows="2"></textarea></label>
+      <p id="form-error" class="error" role="alert" tabindex="-1" hidden></p>
+      <p id="dirty-note" class="hint" hidden data-i18n="dirtyNote">表单有未保存内容（已自动暂存本会话草稿）。导入、载入示例和导出前请先保存或重置。</p>
+      <div class="actions">
+        <button id="save-task" type="submit" data-i18n="saveTask">保存任务</button>
+        <button id="cancel-edit" type="button" hidden data-i18n="cancelEdit">取消编辑</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="records-heading">
+    <div class="section-head">
+      <div>
+        <h2 id="records-heading" data-i18n="recordsTitle">任务记录</h2>
+        <p data-i18n="recordsSubtitle">筛选、搜索与分页只改变屏幕显示，不改变导出内容。</p>
+      </div>
+      <button id="reset-filters" type="button" hidden data-i18n="resetFilters">重置筛选</button>
+    </div>
+
+    <div class="filter-bar" role="region" aria-label="任务搜索、筛选与分页" data-i18n-aria-label="ariaFilterBar">
+      <label class="filter-search">
+        <span data-i18n="searchLabel">搜索任务</span>
+        <input id="search-input" type="search" autocomplete="off" placeholder="按名称、类型、模型、验收条件或备注搜索…" data-i18n-placeholder="searchPlaceholder">
+      </label>
+      <label>
+        <span data-i18n="filterOutcome">筛选结果</span>
+        <select id="filter">
+          <option value="all" data-i18n="filterAll">全部</option>
+          <option value="pending" data-i18n="outcomePending">待验收</option>
+          <option value="passed" data-i18n="outcomePassed">通过</option>
+          <option value="failed" data-i18n="outcomeFailed">未通过</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="filterType">任务类型</span>
+        <select id="filter-type">
+          <option value="all" data-i18n="filterAllTypes">全部类型</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="filterModel">模型</span>
+        <select id="filter-model">
+          <option value="all" data-i18n="filterAllModels">全部模型</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="sortBy">排序</span>
+        <select id="sort-by">
+          <option value="date_desc" data-i18n="sortDateDesc">日期：新到旧</option>
+          <option value="date_asc" data-i18n="sortDateAsc">日期：旧到新</option>
+          <option value="minutes_desc" data-i18n="sortMinutesDesc">总耗时：高到低</option>
+          <option value="rework_desc" data-i18n="sortReworkDesc">返工分钟：高到低</option>
+          <option value="name_asc" data-i18n="sortNameAsc">任务名：A → Z</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="pageSizeLabel">每页显示</span>
+        <select id="page-size">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="list-status-row">
+      <p id="list-meta" class="hint" aria-live="polite"></p>
+      <nav id="pagination-bar" class="pagination" aria-label="任务分页导航" data-i18n-aria-label="ariaPagination" hidden>
+        <button id="page-prev" type="button" data-i18n="pagePrev">上一页</button>
+        <span id="page-info" class="page-info" aria-live="polite"></span>
+        <button id="page-next" type="button" data-i18n="pageNext">下一页</button>
+      </nav>
+    </div>
+
+    <div id="task-list" class="task-list" aria-busy="false"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="summary-heading">
+    <h2 id="summary-heading" data-i18n="summaryTitle">费用与同类任务观察</h2>
+    <p class="hint" data-i18n="summaryHint">同类任务只统计“验收通过”记录的总耗时中位数，并显示样本数。这是描述性结果，不证明 AI 造成了节省。</p>
+    <div id="summary"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="export-heading">
+    <h2 id="export-heading" data-i18n="exportTitle">导出报告</h2>
+    <p data-i18n="exportSubtitle">JSON 用于完整备份；CSV 用于表格分析（已防公式注入）；Markdown 保留口径、样本数和任务明细。</p>
+    <div class="actions">
+      <button id="export-csv" type="button" aria-describedby="export-disabled-hint" data-i18n="exportCsv">导出任务明细 CSV</button>
+      <button id="export-md" type="button" aria-describedby="export-disabled-hint" data-i18n="exportMd">导出任务成本报告 Markdown</button>
+    </div>
+    <p id="export-disabled-hint" class="hint" hidden></p>
+  </section>
+
+  <section class="panel pro-kit-card" aria-labelledby="pro-kit-title">
+    <div class="pro-kit-head">
+      <div>
+        <span class="badge badge-pro" data-i18n="proBadge">离线核心永久免费 · 可选纯数字扩展包</span>
+        <h2 id="pro-kit-title" data-i18n="proTitle">AI Task Ledger Pro Companion Kit（$19 买断）</h2>
+        <p data-i18n="proDesc">当前离线单任务账本 100% 免费、零联网、无账号限制。如需跨月基线复盘表、团队验收清单模板与提示词返工审计手册，可选购一次性纯数字下载包（无订阅）。</p>
+      </div>
+      <div class="pro-kit-cta">
+        <a class="cta-link" href="https://zturnsgo.com/pricing?pack=ai-task-ledger-pro&amp;utm_source=ai-task-ledger" target="_blank" rel="noopener noreferrer" data-i18n="proCta">查看 Pro 扩展包（$19）</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p data-i18n="footerPledge">100% 本地浏览器运行 · 零远端请求 · 数据始终由你自己掌握。</p>
+    <nav class="footer-links" aria-label="项目与联系链接" data-i18n-aria-label="ariaFooterLinks">
+      <a href="https://zturnsgo.com" target="_blank" rel="noopener noreferrer">Z-Turns</a>
+      <a href="mailto:tony@zturnsgo.com">tony@zturnsgo.com</a>
+      <a href="https://github.com/shengdabai/AI-Task-Ledger" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">GitHub 开源仓库 (MIT)</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function (root) {
+  'use strict';
+  var VERSION = 1;
+  var OUTCOMES = ['pending', 'passed', 'failed'];
+  var USAGE_UNITS = ['percentage_points', 'tokens', 'requests', 'credits', 'minutes', 'other'];
+  var CURRENCIES = ['USD', 'CNY', 'EUR', 'GBP'];
+  var MAX_TEXT = 1000;
+  var MAX_TASKS = 10000;
+  var MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+  var MAX_MINUTES = 1000000;
+  var MAX_CENTS = 1000000000000;
+  var idCounter = 0;
+
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function obj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function isEn(lang) { return lang === 'en'; }
+  function validDate(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    var p = v.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];
+  }
+  function text(v, label, max, empty, lang) {
+    var en = isEn(lang);
+    if (typeof v !== 'string') return en ? (label + ' must be text') : (label + '必须是文本');
+    if (!empty && !v.trim()) return en ? (label + ' is required') : (label + '不能为空');
+    if (v.length > max) return en ? (label + ' cannot exceed ' + max + ' characters') : (label + '不能超过 ' + max + ' 个字符');
+    return null;
+  }
+  function validId(v) { return typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v); }
+  function validCurrency(v) { return typeof v === 'string' && /^[A-Z]{3}$/.test(v); }
+  function validMinutes(v) { return Number.isInteger(v) && v >= 0 && v <= MAX_MINUTES; }
+  function validFinite(v) { return typeof v === 'number' && Number.isFinite(v); }
+
+  function generateTaskId(existingIds) {
+    var seen = existingIds instanceof Set ? existingIds : (Array.isArray(existingIds) ? new Set(existingIds) : null);
+    for (var attempt = 0; attempt < 100; attempt++) {
+      var candidate;
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
+        candidate = 'task_' + crypto.randomUUID().replace(/-/g, '');
+      } else {
+        idCounter += 1;
+        candidate = 'task_' + Date.now().toString(36) + '_' + idCounter.toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+      if (!seen || !seen.has(candidate)) return candidate;
+    }
+    idCounter += 1;
+    return 'task_' + Date.now().toString(36) + '_' + idCounter.toString(36);
+  }
+
+  function validateApi(api, lang) {
+    var en = isEn(lang);
+    if (api === null) return null;
+    if (!obj(api)) return en ? 'API cost must be null or an object' : 'API 费用必须为空或对象';
+    if (!validCurrency(api.currency)) return en ? 'API currency must be 3 uppercase letters' : 'API 费用币种必须是 3 位大写字母';
+    if (!Number.isSafeInteger(api.amountCents) || api.amountCents < 0 || api.amountCents > MAX_CENTS) {
+      return en ? 'API cost must be a non-negative finite integer in cents' : 'API 费用必须是非负、有限且以分为单位的整数';
+    }
+    return null;
+  }
+  function validateWage(wage, lang) {
+    var en = isEn(lang);
+    if (wage === null) return null;
+    if (!obj(wage)) return en ? 'Hourly wage must be null or an object' : '人工时薪必须为空或对象';
+    if (!validCurrency(wage.currency)) return en ? 'Hourly wage currency must be 3 uppercase letters' : '人工时薪币种必须是 3 位大写字母';
+    if (!Number.isSafeInteger(wage.centsPerHour) || wage.centsPerHour < 0 || wage.centsPerHour > MAX_CENTS) {
+      return en ? 'Hourly wage must be a non-negative finite integer in cents' : '人工时薪必须是非负、有限且以分为单位的整数';
+    }
+    return null;
+  }
+  function validateUsage(u, lang) {
+    var en = isEn(lang);
+    if (u === null) return null;
+    if (!obj(u)) return en ? 'Subscription usage must be null or an object' : '订阅额度观察必须为空或对象';
+    if (USAGE_UNITS.indexOf(u.unit) < 0) return en ? 'Unsupported subscription usage unit' : '订阅额度单位不支持';
+    if (!validFinite(u.before) || !validFinite(u.after) || u.before < 0 || u.after < 0) {
+      return en ? 'Subscription usage before/after values must be non-negative finite numbers' : '订阅额度前后值必须是非负有限数字';
+    }
+    if (typeof u.comparable !== 'boolean' || typeof u.reset !== 'boolean') {
+      return en ? 'Subscription usage comparable and reset flags must be booleans' : '订阅额度的可比和重置标记必须是布尔值';
+    }
+    var e = text(u.windowLabel, en ? 'Quota window' : '额度窗口', 200, false, lang); if (e) return e;
+    var unitLabelValue = own(u, 'unitLabel') && u.unitLabel !== undefined ? u.unitLabel : '';
+    e = text(unitLabelValue, en ? 'Custom unit' : '自定义单位', 80, u.unit !== 'other', lang); if (e) return e;
+    return null;
+  }
+  function validateTask(t, lang) {
+    var en = isEn(lang);
+    if (!obj(t)) return en ? 'Task must be an object' : '任务必须是对象';
+    if (own(t, 'synthetic') && typeof t.synthetic !== 'boolean') return en ? 'synthetic must be a boolean' : 'synthetic 必须是布尔值';
+    if (!validId(t.id)) return en ? 'id must be 1–64 letters, digits, underscores, or hyphens' : 'id 必须是 1–64 位字母、数字、下划线或连字符';
+    var e = text(t.name, en ? 'Task name' : '任务名', 200, false, lang); if (e) return e;
+    e = text(t.type, en ? 'Task type' : '任务类型', 120, false, lang); if (e) return e;
+    e = text(t.model, en ? 'Model' : '模型', 120, false, lang); if (e) return e;
+    e = text(t.acceptance, en ? 'Acceptance criteria' : '验收条件', MAX_TEXT, false, lang); if (e) return e;
+    var notesValue = own(t, 'notes') && t.notes !== undefined ? t.notes : '';
+    e = text(notesValue, en ? 'Notes' : '备注', MAX_TEXT, true, lang); if (e) return e;
+    if (!validDate(t.date)) return en ? 'Date must be a valid calendar date (YYYY-MM-DD)' : '日期必须是真实存在的 YYYY-MM-DD';
+    if (OUTCOMES.indexOf(t.outcome) < 0) return en ? 'Outcome must be pending, passed, or failed' : '结果必须是 pending / passed / failed';
+    if (!validMinutes(t.workMinutes) || !validMinutes(t.reworkMinutes)) {
+      return en ? ('Work and rework minutes must be integers between 0 and ' + MAX_MINUTES) : ('工作和返工分钟必须是 0–' + MAX_MINUTES + ' 的整数');
+    }
+    e = validateApi(t.api, lang); if (e) return e;
+    e = validateWage(t.wage, lang); if (e) return e;
+    e = validateUsage(t.subscriptionUsage, lang); if (e) return e;
+    return null;
+  }
+  function cleanTask(t) {
+    return {
+      id: t.id, name: t.name.trim(), type: t.type.trim(), date: t.date, model: t.model.trim(),
+      acceptance: t.acceptance.trim(), outcome: t.outcome, workMinutes: t.workMinutes,
+      reworkMinutes: t.reworkMinutes, api: t.api === null ? null : { currency: t.api.currency.trim().toUpperCase(), amountCents: t.api.amountCents },
+      subscriptionUsage: t.subscriptionUsage === null ? null : {
+        unit: t.subscriptionUsage.unit, unitLabel: (typeof t.subscriptionUsage.unitLabel === 'string' ? t.subscriptionUsage.unitLabel : '').trim(),
+        before: t.subscriptionUsage.before, after: t.subscriptionUsage.after,
+        windowLabel: t.subscriptionUsage.windowLabel.trim(), comparable: t.subscriptionUsage.comparable,
+        reset: t.subscriptionUsage.reset
+      },
+      wage: t.wage === null ? null : { currency: t.wage.currency.trim().toUpperCase(), centsPerHour: t.wage.centsPerHour },
+      notes: (typeof t.notes === 'string' ? t.notes : '').trim(), synthetic: own(t, 'synthetic') ? t.synthetic : false
+    };
+  }
+  function emptyState() { return { version: VERSION, synthetic: false, tasks: [] }; }
+  function validateState(raw, lang) {
+    var en = isEn(lang);
+    if (!obj(raw)) return { ok: false, error: en ? 'Backup payload must be an object' : '备份内容必须是对象' };
+    if (raw.version !== VERSION) return { ok: false, error: en ? 'Unsupported schema version' : '不支持的版本号' };
+    if (typeof raw.synthetic !== 'boolean') return { ok: false, error: en ? 'synthetic must be a boolean' : 'synthetic 必须是布尔值' };
+    if (!Array.isArray(raw.tasks) || raw.tasks.length > MAX_TASKS) {
+      return { ok: false, error: en ? ('tasks must be an array of at most ' + MAX_TASKS + ' items') : ('tasks 必须是最多 ' + MAX_TASKS + ' 条的数组') };
+    }
+    var ids = new Set(), tasks = [];
+    for (var i = 0; i < raw.tasks.length; i++) {
+      var e = validateTask(raw.tasks[i], lang);
+      if (e) return { ok: false, error: en ? ('Task #' + (i + 1) + ': ' + e) : ('任务 #' + (i + 1) + '：' + e) };
+      if (ids.has(raw.tasks[i].id)) return { ok: false, error: en ? ('Task #' + (i + 1) + ': duplicate id') : ('任务 #' + (i + 1) + '：id 重复') };
+      ids.add(raw.tasks[i].id);
+      var cleaned = cleanTask(raw.tasks[i]);
+      if (!own(raw.tasks[i], 'synthetic')) cleaned.synthetic = raw.synthetic;
+      tasks.push(cleaned);
+    }
+    return { ok: true, data: { version: VERSION, synthetic: tasks.some(function (t) { return t.synthetic; }), tasks: tasks } };
+  }
+  function validateImport(input, lang) {
+    var raw = input;
+    if (typeof input === 'string') {
+      try {
+        raw = JSON.parse(input);
+      } catch (e) {
+        return { ok: false, error: isEn(lang) ? ('Invalid JSON: ' + e.message) : ('不是合法 JSON：' + e.message) };
+      }
+    }
+    return validateState(raw, lang);
+  }
+  function median(xs) {
+    if (!xs.length) return null;
+    var a = xs.slice().sort(function (x, y) { return x - y; }), m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+  function summarize(state) {
+    var cost = new Map(), unknownApi = 0, human = new Map(), unknownWage = 0, groups = new Map(), partialTasks = 0;
+    var real = state.tasks.filter(function (t) { return !t.synthetic; });
+    real.forEach(function (t) {
+      if (t.api === null) unknownApi++; else cost.set(t.api.currency, (cost.get(t.api.currency) || 0) + t.api.amountCents);
+      if (t.wage !== null) {
+        var hc = Math.round((t.workMinutes + t.reworkMinutes) * t.wage.centsPerHour / 60);
+        human.set(t.wage.currency, (human.get(t.wage.currency) || 0) + hc);
+      } else unknownWage++;
+      if (t.api === null || t.wage === null || t.subscriptionUsage === null) partialTasks++;
+      var typeKey = typeof t.type === 'string' ? t.type.trim() : t.type;
+      if (!groups.has(typeKey)) groups.set(typeKey, { type: typeKey, total: 0, passed: 0, minutes: [] });
+      var g = groups.get(typeKey); g.total++;
+      if (t.outcome === 'passed') { g.passed++; g.minutes.push(t.workMinutes + t.reworkMinutes); }
+    });
+    function list(map) { return Array.from(map).sort().map(function (x) { return { currency: x[0], cents: x[1] }; }); }
+    return {
+      tasks: state.tasks.length, realTasks: real.length, syntheticTasks: state.tasks.length - real.length,
+      passed: real.filter(function (t) { return t.outcome === 'passed'; }).length,
+      partialTasks: partialTasks,
+      apiByCurrency: list(cost), unknownApi: unknownApi, humanByCurrency: list(human), unknownWage: unknownWage,
+      comparisons: Array.from(groups.values()).sort(function (a, b) { return a.type.localeCompare(b.type, 'zh-CN'); }).map(function (g) {
+        return { type: g.type, total: g.total, passed: g.passed, medianPassedMinutes: median(g.minutes) };
+      })
+    };
+  }
+  function usageDelta(u) {
+    if (!u) return { status: 'unknown', delta: null };
+    if (u.reset) return { status: 'reset', delta: null };
+    if (!u.comparable) return { status: 'incomparable', delta: null };
+    var raw = Number((u.after - u.before).toFixed(6));
+    var delta = raw === 0 ? 0 : raw;
+    return { status: 'observed', delta: delta, unit: u.unit, unitLabel: u.unitLabel || '' };
+  }
+  function csvSafe(v) {
+    var s = String(v === null || v === undefined ? '' : v);
+    if (/^(?:[\s\u0000-\u001f]*[=+\-@|\uff1d\uff0b\uff0d\uff20\uff5c]|[\t\r])/.test(s) && s !== '-' && s !== '+') {
+      s = "'" + s;
+    }
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  function exportCsv(state, lang) {
+    var en = lang === 'en';
+    var header = en
+      ? ['Task ID','Record Identity','Task Name','Type','Date','Model','Acceptance Criteria','Outcome','Work Minutes','Rework Minutes','API Cost','API Currency','Usage Unit','Usage Before','Usage After','Usage Window','Usage Comparable','Usage Reset','Hourly Wage','Wage Currency','Notes']
+      : ['任务ID','示例身份','任务名','类型','日期','模型','验收条件','结果','工作分钟','返工分钟','API费用','API币种','额度单位','额度前值','额度后值','额度窗口','额度可比','额度重置','人工时薪','时薪币种','备注'];
+    var rows = [header];
+    state.tasks.forEach(function (t) { rows.push([
+      t.id,
+      t.synthetic ? (en ? 'Synthetic Sample' : '合成示例') : (en ? 'Personal Record' : '本人记录'),
+      t.name,t.type,t.date,t.model,t.acceptance,t.outcome,t.workMinutes,t.reworkMinutes,
+      t.api === null ? (en ? 'Unknown' : '未知') : (t.api.amountCents / 100).toFixed(2),
+      t.api === null ? '' : t.api.currency,
+      t.subscriptionUsage ? (t.subscriptionUsage.unit === 'other' ? t.subscriptionUsage.unitLabel : t.subscriptionUsage.unit) : '',
+      t.subscriptionUsage ? t.subscriptionUsage.before : '', t.subscriptionUsage ? t.subscriptionUsage.after : '',
+      t.subscriptionUsage ? t.subscriptionUsage.windowLabel : '', t.subscriptionUsage ? t.subscriptionUsage.comparable : '',
+      t.subscriptionUsage ? t.subscriptionUsage.reset : '', t.wage ? (t.wage.centsPerHour / 100).toFixed(2) : '',
+      t.wage ? t.wage.currency : '', t.notes
+    ]); });
+    return '\ufeff' + rows.map(function (r) { return r.map(csvSafe).join(','); }).join('\n');
+  }
+  function markdownText(value) {
+    return String(value)
+      .replace(/[\\`*_{}\[\]()#!|~]/g, '\\$&')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\b(javascript|vbscript|data)\s*:/gi, '$1\\:')
+      .replace(/[\r\n\u2028\u2029]+/g, ' ');
+  }
+  function exportMarkdown(state, lang) {
+    var en = lang === 'en';
+    var s = summarize(state);
+    if (en) {
+      var outEn = ['# AI Task Effort Ledger Report', '',
+        state.synthetic ? '> Includes synthetic sample tasks; each task carries its own identity label.' : '> Local manual ledger report.', '',
+        '- Personal records: ' + s.realTasks + '; Synthetic samples: ' + s.syntheticTasks,
+        '- Passed personal records: ' + s.passed,
+        '- Unknown API cost (personal): ' + s.unknownApi,
+        '- Methodology: API cost, human estimate, and subscription quota are independent metrics and are never converted into each other.', '',
+        '## Totals by Currency', ''];
+      if (!s.apiByCurrency.length) outEn.push('- No known API costs recorded.');
+      s.apiByCurrency.forEach(function (x) { outEn.push('- API ' + x.currency + ' ' + (x.cents / 100).toFixed(2)); });
+      s.humanByCurrency.forEach(function (x) { outEn.push('- Human estimate ' + x.currency + ' ' + (x.cents / 100).toFixed(2)); });
+      outEn.push('- Unknown hourly wage: ' + s.unknownWage);
+      outEn.push('', '## Peer Task Comparison', '', '> Median total minutes of passed tasks only. Descriptive only; does not prove causal AI savings.');
+      s.comparisons.forEach(function (g) {
+        outEn.push('- ' + markdownText(g.type) + ': total ' + g.total + ', passed ' + g.passed + '; passed median total minutes ' + (g.medianPassedMinutes === null ? 'N/A' : g.medianPassedMinutes + ' min'));
+      });
+      outEn.push('', '## Task Details', '');
+      state.tasks.forEach(function (t) {
+        var u = usageDelta(t.subscriptionUsage);
+        outEn.push('### ' + markdownText(t.name), '',
+          '- Identity: ' + (t.synthetic ? 'Synthetic Sample' : 'Personal Record'),
+          '- Date: ' + t.date,
+          '- Type: ' + markdownText(t.type),
+          '- Model: ' + markdownText(t.model),
+          '- Acceptance Criteria: ' + markdownText(t.acceptance),
+          '- Outcome: ' + t.outcome,
+          '- Work / Rework: ' + t.workMinutes + ' / ' + t.reworkMinutes + ' min',
+          '- API Cost: ' + (t.api ? t.api.currency + ' ' + (t.api.amountCents / 100).toFixed(2) : 'Unknown'),
+          '- Quota Observation: ' + (u.status === 'observed' ? String(u.delta) + ' ' + markdownText(u.unit === 'percentage_points' ? 'percentage points' : (u.unitLabel || u.unit)) : (u.status === 'unknown' ? 'Not recorded' : (u.status === 'reset' ? 'Window reset, not comparable' : 'Not comparable'))),
+          '- Notes: ' + markdownText(t.notes || 'None'), '');
+      });
+      return outEn.join('\n');
+    }
+    var out = ['# AI 单任务投入报告','', state.synthetic ? '> 报告含合成示例；每条任务单独标记身份。' : '> 本报告来自本机手工记录。', '',
+      '- 本人记录：' + s.realTasks + ' 项；合成示例：' + s.syntheticTasks + ' 项', '- 本人记录中验收通过：' + s.passed, '- 本人记录中 API 费用未知：' + s.unknownApi + ' 项',
+      '- 说明：API 费用、人工估算和订阅额度是三种独立口径，不互相换算。', '', '## 按币种汇总', ''];
+    if (!s.apiByCurrency.length) out.push('- 没有已知 API 费用。');
+    s.apiByCurrency.forEach(function (x) { out.push('- API ' + x.currency + ' ' + (x.cents / 100).toFixed(2)); });
+    s.humanByCurrency.forEach(function (x) { out.push('- 人工估算 ' + x.currency + ' ' + (x.cents / 100).toFixed(2)); });
+    out.push('- 人工时薪未知：' + s.unknownWage + ' 项');
+    out.push('', '## 同类任务观察', '', '> 仅统计验收通过任务的总耗时中位数。这是描述性记录，不证明 AI 造成了节省。');
+    s.comparisons.forEach(function (g) { out.push('- ' + markdownText(g.type) + '：全部 ' + g.total + ' 项，通过 ' + g.passed + ' 项；通过样本中位总耗时 ' + (g.medianPassedMinutes === null ? '无法计算' : g.medianPassedMinutes + ' 分钟')); });
+    out.push('', '## 任务明细', '');
+    state.tasks.forEach(function (t) {
+      var u = usageDelta(t.subscriptionUsage);
+      out.push('### ' + markdownText(t.name), '', '- 身份：' + (t.synthetic ? '合成示例' : '本人记录'), '- 日期：' + t.date, '- 类型：' + markdownText(t.type), '- 模型：' + markdownText(t.model),
+        '- 验收条件：' + markdownText(t.acceptance), '- 结果：' + t.outcome, '- 工作 / 返工：' + t.workMinutes + ' / ' + t.reworkMinutes + ' 分钟',
+        '- API 费用：' + (t.api ? t.api.currency + ' ' + (t.api.amountCents / 100).toFixed(2) : '未知'),
+        '- 额度观察：' + (u.status === 'observed' ? String(u.delta) + ' ' + markdownText(u.unit === 'percentage_points' ? '百分点' : (u.unitLabel || u.unit)) : (u.status === 'unknown' ? '未记录' : (u.status === 'reset' ? '窗口已重置，不可比较' : '窗口不可比'))),
+        '- 备注：' + markdownText(t.notes || '无'), '');
+    });
+    return out.join('\n');
+  }
+  function parseMoney(v) {
+    var s = String(v).trim(); if (!/^\d+(?:\.\d{1,2})?$/.test(s)) return null;
+    var cents = Math.round(Number(s) * 100); return Number.isSafeInteger(cents) && cents <= MAX_CENTS ? cents : null;
+  }
+  var api = {
+    VERSION: VERSION,
+    MAX_TASKS: MAX_TASKS,
+    MAX_IMPORT_BYTES: MAX_IMPORT_BYTES,
+    OUTCOMES: OUTCOMES,
+    USAGE_UNITS: USAGE_UNITS,
+    CURRENCIES: CURRENCIES,
+    emptyState: emptyState,
+    validDate: validDate,
+    generateTaskId: generateTaskId,
+    cleanTask: cleanTask,
+    validateApi: validateApi,
+    validateWage: validateWage,
+    validateUsage: validateUsage,
+    validateTask: validateTask,
+    validateState: validateState,
+    validateImport: validateImport,
+    summarize: summarize,
+    usageDelta: usageDelta,
+    csvSafe: csvSafe,
+    markdownText: markdownText,
+    exportCsv: exportCsv,
+    exportMarkdown: exportMarkdown,
+    parseMoney: parseMoney,
+    median: median
+  };
+  root.TaskEffortCore = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+(function (root) {
+  'use strict';
+  root.TaskEffortSample = {
+    version: 1,
+    synthetic: true,
+    tasks: [
+      {
+        id: 'sample_html_1',
+        synthetic: true,
+        name: '合成示例：响应式 HTML 验收',
+        type: 'HTML 交付',
+        date: '2026-10-27',
+        model: 'Sample Model A',
+        acceptance: '桌面、平板和 320px/390px 手机无横向溢出，交互断网可用。',
+        outcome: 'passed',
+        workMinutes: 85,
+        reworkMinutes: 20,
+        api: null,
+        subscriptionUsage: {
+          unit: 'percentage_points',
+          unitLabel: '',
+          before: 62.3,
+          after: 57.1,
+          windowLabel: '同一周额度窗口 / Weekly window',
+          comparable: true,
+          reset: false
+        },
+        wage: { currency: 'USD', centsPerHour: 8500 },
+        notes: '虚构数据，用于演示“未知费用不按 0 处理”与小数额度精确差值（-5.2）。'
+      },
+      {
+        id: 'sample_copy_1',
+        synthetic: true,
+        name: '合成示例：短文校对',
+        type: '内容校对',
+        date: '2026-10-28',
+        model: 'Sample Model B',
+        acceptance: '检查清单中的 12 项均给出证据，未发现项也标注检查范围。',
+        outcome: 'passed',
+        workMinutes: 30,
+        reworkMinutes: 5,
+        api: { currency: 'USD', amountCents: 42 },
+        subscriptionUsage: {
+          unit: 'requests',
+          unitLabel: '',
+          before: 100,
+          after: 94,
+          windowLabel: '当日请求窗口 / Daily window',
+          comparable: false,
+          reset: true
+        },
+        wage: null,
+        notes: '额度在观察期间重置，因此前后值不比较。'
+      },
+      {
+        id: 'sample_debug_1',
+        synthetic: true,
+        name: '合成示例：脚本故障排查',
+        type: '故障排查',
+        date: '2026-10-29',
+        model: 'Sample Model A',
+        acceptance: '复现失败用例通过，旧用例保持通过。',
+        outcome: 'pending',
+        workMinutes: 55,
+        reworkMinutes: 0,
+        api: { currency: 'USD', amountCents: 18 },
+        subscriptionUsage: null,
+        wage: { currency: 'EUR', centsPerHour: 7500 },
+        notes: '仍待最终验收，不进入通过样本的耗时中位数。'
+      }
+    ]
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = globalThis.TaskEffortCore;
+  var KEY = 'taskEffortLedger.v1';
+  var RECOVERY_PREFIX = 'taskEffortLedger.corruptBackup.v1.';
+  var DRAFT_KEY = 'taskEffortLedger.draft.v1';
+  var LANG_KEY = 'taskEffortLedger.lang.v1';
+  var THEME_KEY = 'taskEffortLedger.theme.v1';
+  var win = typeof window !== 'undefined' ? window : null;
+  var nav = typeof navigator !== 'undefined' ? navigator : null;
+  var docEl = document.documentElement || null;
+
+  var state = C.emptyState();
+  var editingId = null;
+  var draftTaskId = null;
+  var pendingImport = null;
+  var importSequence = 0;
+  var activeReader = null;
+  var pendingAction = null;
+  var dirty = false;
+  var corruptRaw = null;
+  var flashTimer = null;
+  var isLoading = false;
+  var loadingCancelFn = null;
+  var lastFocusBeforeDialog = null;
+  var lastClearedDraft = null;
+  var isComposingForm = false;
+  var isComposingSearch = false;
+  var searchQuery = '';
+  var currentPage = 1;
+  var currentLang = 'zh';
+  var currentTheme = 'light';
+  var lastStorageBlocked = false;
+
+  var I18N = {
+    zh: {
+      skipToMain: '跳到主要内容',
+      kicker: '本机记录 · 不联网',
+      appTitle: 'AI 单任务投入账本',
+      heroLead: '把人工时间、返工、API 费用和订阅额度分开记录。第一步：新增一个已做过的任务，写清可观察的验收条件。',
+      offlineOn: '离线模式 · 100% 本机运行正常',
+      offlineLocal: '本机离线架构 · 零网络请求',
+      themeToDark: '深色模式',
+      themeToLight: '浅色模式',
+      loadSample: '载入合成示例',
+      exportJson: '导出 JSON 备份',
+      importJson: '导入 JSON 备份',
+      clearAll: '清空全部任务',
+      loadingDefault: '处理中，请稍候…',
+      loadingImport: '正在读取并校验 JSON 备份…',
+      loadingExport: '正在生成导出文件…',
+      cancelOperation: '取消操作',
+      sampleBanner: '账本中含合成示例。每条任务会单独标记身份，导出文件会保留该标记。',
+      exportCorrupt: '下载损坏的原始存储文本',
+      exportRecovery: '导出当前内存与有效草稿 JSON 备份',
+      draftRestored: '检测到上次未提交的表单草稿（部分完成），已自动恢复。',
+      discardDraft: '丢弃草稿',
+      undoReset: '撤销刚才的表单重置',
+      confirmYes: '确认',
+      confirmNo: '取消',
+      importHeading: '确认导入 JSON 备份',
+      importConfirm: '确认替换当前数据',
+      importCancel: '取消导入',
+      statTasksLabel: '本人 / 全部任务',
+      statTasksHint: '合成示例不进入指标',
+      statPassedLabel: '本人记录验收通过',
+      statPassedHint: '结果为“通过”',
+      statUnknownLabel: '本人记录 API 费用未知',
+      statUnknownHint: '未知不会按 0 计算',
+      statMinutesLabel: '本人记录总分钟',
+      statMinutesHint: '工作 + 返工',
+      formTitleAdd: '新增任务',
+      formTitleEdit: '编辑任务',
+      formSubtitle: '返工分钟只填修复、重做和复验，不要重复计入工作分钟。',
+      resetForm: '重置表单',
+      fieldName: '任务名',
+      fieldType: '任务类型',
+      placeholderType: '例如：HTML 交付',
+      fieldDate: '日期',
+      fieldModel: '使用的模型',
+      fieldAcceptance: '可观察的验收条件',
+      fieldOutcome: '结果',
+      outcomePending: '待验收',
+      outcomePassed: '通过',
+      outcomeFailed: '未通过',
+      fieldWorkMinutes: '工作分钟',
+      fieldReworkMinutes: '返工分钟',
+      legendApi: 'API 费用',
+      hintApi: '没有账单或无法确认时选“未知”。未知不会被计为 0。',
+      checkApiKnown: '我知道这项任务的 API 费用',
+      fieldApiAmount: '费用金额',
+      fieldCurrency: '币种',
+      legendUsage: '订阅额度观察',
+      hintUsage: '只记录页面显示的前后值。百分点、token、请求数和金额不是同一种单位，账本不会自动换算。',
+      checkUsageKnown: '我记录了同一额度窗口的前后值',
+      fieldUsageUnit: '单位',
+      unitPct: '百分点',
+      unitTokens: 'token',
+      unitRequests: '请求数',
+      unitCredits: '额度点数',
+      unitMinutes: '分钟',
+      unitOther: '其他',
+      fieldUnitLabel: '自定义单位',
+      fieldUsageBefore: '观察前',
+      fieldUsageAfter: '观察后',
+      fieldWindowLabel: '额度窗口',
+      placeholderWindow: '例如：2026-10-29 当日窗口',
+      checkComparable: '前后值来自可比较的同一窗口',
+      checkReset: '观察期间窗口发生重置',
+      legendWage: '人工成本估算（可选）',
+      hintWage: '时薪必须由你明确填写。账本只计算同币种金额，不自动换汇。',
+      checkWageKnown: '使用人工时薪估算',
+      fieldWageAmount: '时薪金额',
+      fieldNotes: '备注',
+      dirtyNote: '表单有未保存内容（已自动暂存本会话草稿）。导入、载入示例和导出前请先保存或重置。',
+      saveTask: '保存任务',
+      saveEdit: '保存修改',
+      cancelEdit: '取消编辑',
+      recordsTitle: '任务记录',
+      recordsSubtitle: '筛选、搜索与分页只改变屏幕显示，不改变导出内容。',
+      resetFilters: '重置筛选',
+      searchLabel: '搜索任务',
+      searchPlaceholder: '按名称、类型、模型、验收条件或备注搜索…',
+      filterOutcome: '筛选结果',
+      filterAll: '全部',
+      filterType: '任务类型',
+      filterAllTypes: '全部类型',
+      filterModel: '模型',
+      filterAllModels: '全部模型',
+      sortBy: '排序',
+      sortDateDesc: '日期：新到旧',
+      sortDateAsc: '日期：旧到新',
+      sortMinutesDesc: '总耗时：高到低',
+      sortReworkDesc: '返工分钟：高到低',
+      sortNameAsc: '任务名：A → Z',
+      pageSizeLabel: '每页显示',
+      pagePrev: '上一页',
+      pageNext: '下一页',
+      summaryTitle: '费用与同类任务观察',
+      summaryHint: '同类任务只统计“验收通过”记录的总耗时中位数，并显示样本数。这是描述性结果，不证明 AI 造成了节省。',
+      exportTitle: '导出报告',
+      exportSubtitle: 'JSON 用于完整备份；CSV 用于表格分析（已防公式注入）；Markdown 保留口径、样本数和任务明细。',
+      exportCsv: '导出任务明细 CSV',
+      exportMd: '导出任务成本报告 Markdown',
+      proBadge: '离线核心永久免费 · 可选纯数字扩展包',
+      proTitle: 'AI Task Ledger Pro Companion Kit（$19 买断）',
+      proDesc: '当前离线单任务账本 100% 免费、零联网、无账号限制。如需跨月基线复盘表、团队验收清单模板与提示词返工审计手册，可选购一次性纯数字下载包（无订阅）。',
+      proCta: '查看 Pro 扩展包（$19）',
+      footerPledge: '100% 本地浏览器运行 · 零远端请求 · 数据始终由你自己掌握。',
+      footerSource: 'GitHub 开源仓库 (MIT)',
+      disabledEmptyHint: '当前尚无任务记录，导出与清空按钮已禁用；请先新增任务、载入示例或导入备份。',
+      disabledBusyHint: '正在执行导入或导出任务，相关按钮已暂时禁用。',
+      emptyTitle: '还没有任务记录',
+      emptyBody: '先记录一项刚完成的 AI 任务（含工作与返工分钟及可观察验收条件），或载入 3 条合成示例体验完整流程。',
+      emptyCtaNew: '新增第一条任务',
+      emptyFilteredTitle: '当前筛选或搜索没有匹配任务',
+      emptyFilteredBody: '试试调整关键词、结果、类型或模型条件，导出仍会包含全部已保存记录。',
+      editBtn: '编辑',
+      deleteBtn: '删除',
+      identitySynthetic: '合成示例',
+      identityReal: '本人记录',
+      labelIdentity: '身份',
+      labelModel: '模型',
+      labelMinutes: '工作 / 返工',
+      labelApi: 'API 费用',
+      labelWage: '人工时薪',
+      minuteUnit: '分钟',
+      unknownApiText: '未知（未计为 0）',
+      acceptancePrefix: '验收条件：',
+      notesPrefix: '备注：',
+      usagePrefix: '订阅额度：',
+      usageWindowPrefix: '；窗口：',
+      usageNoConvert: '。此数值不换算成金额。',
+      usageReset: '窗口已重置，不比较',
+      usageIncomparable: '窗口不可比，不比较',
+      partialPrefix: '部分字段未填：',
+      partialApi: 'API 费用',
+      partialWage: '人工时薪',
+      partialUsage: '订阅额度',
+      summaryCostTitle: '费用汇总（按币种分开）',
+      summaryNoApi: '没有已知 API 费用；未知项保持未知。',
+      summaryHumanPrefix: '人工估算 ',
+      summaryCompTitle: '同类任务通过样本',
+      summaryNoComp: '还没有可比较记录。',
+      summaryUnavailable: '无法计算',
+      statusSaved: '任务已保存到浏览器。',
+      statusMemoryOnly: '任务仅保留在当前页面内存，请立即导出恢复 JSON。',
+      statusDeleted: '已删除任务。',
+      statusSampleLoaded: '已载入合成示例。',
+      statusCleared: '已清空全部任务。',
+      statusImported: '导入完成。',
+      statusImportCancelled: '已取消导入读取。',
+      statusResetDone: '已重置表单。',
+      statusUndoDone: '已恢复刚才重置的表单草稿。',
+      errDirty: '表单有未保存内容。请先保存或重置表单。',
+      errImportTooLarge: '导入失败：文件超过 10 MB 上限，当前数据保持不变。',
+      errImportRead: '导入失败：无法读取所选文件，请重新选择。',
+      errPermissionDenied: '浏览器存储权限不足（无权限访问 localStorage，可能处于隐私/沙盒模式）。当前页面继续在内存中运行，请及时导出 JSON 备份。',
+      confirmDiscardEdit: '当前编辑内容尚未保存，确认放弃修改并退出编辑？',
+      todayBannerPrefix: '基准日 ',
+      todayBannerSuffix: '（由地址参数固定）',
+      docTitle: 'AI 单任务投入账本 · AI Task Ledger',
+      ariaInterfaceSettings: '界面设置',
+      ariaLangToggle: '切换中英文界面',
+      ariaDataActions: '数据操作',
+      ariaLedgerStats: '账本总览',
+      ariaFilterBar: '任务搜索、筛选与分页',
+      ariaPagination: '任务分页导航',
+      ariaFooterLinks: '项目与联系链接'
+    },
+    en: {
+      skipToMain: 'Skip to main content',
+      kicker: 'Local-Only · Zero Network',
+      appTitle: 'AI Task Ledger',
+      heroLead: 'Track human work minutes, rework, API spend, and subscription quota separately. Step 1: log one completed task with observable acceptance criteria.',
+      offlineOn: 'Offline Mode · 100% Local & Ready',
+      offlineLocal: 'Local-Only Engine · Zero Network Requests',
+      themeToDark: 'Dark Mode',
+      themeToLight: 'Light Mode',
+      loadSample: 'Load Sample',
+      exportJson: 'Export JSON',
+      importJson: 'Import JSON',
+      clearAll: 'Clear All',
+      loadingDefault: 'Working, please wait…',
+      loadingImport: 'Reading and validating JSON backup…',
+      loadingExport: 'Generating export file…',
+      cancelOperation: 'Cancel',
+      sampleBanner: 'Synthetic sample tasks are present. Each record keeps its own identity label in exports and is excluded from personal KPIs.',
+      exportCorrupt: 'Download Raw Corrupt Storage',
+      exportRecovery: 'Export In-Memory & Valid Draft JSON Backup',
+      draftRestored: 'Restored an interrupted, unsaved form draft (partial) from this session.',
+      discardDraft: 'Discard Draft',
+      undoReset: 'Undo Form Reset',
+      confirmYes: 'Confirm',
+      confirmNo: 'Cancel',
+      importHeading: 'Confirm JSON Backup Import',
+      importConfirm: 'Confirm Replace Data',
+      importCancel: 'Cancel Import',
+      statTasksLabel: 'Personal / All Tasks',
+      statTasksHint: 'Synthetic samples excluded',
+      statPassedLabel: 'Passed Personal Tasks',
+      statPassedHint: 'Outcome is "Passed"',
+      statUnknownLabel: 'Unknown API Cost',
+      statUnknownHint: 'Unknown is never treated as 0',
+      statMinutesLabel: 'Personal Total Minutes',
+      statMinutesHint: 'Work + Rework',
+      formTitleAdd: 'Add Task',
+      formTitleEdit: 'Edit Task',
+      formSubtitle: 'Log only fixes, redos, and re-checks in Rework minutes; never double-count them in Work minutes.',
+      resetForm: 'Reset Form',
+      fieldName: 'Task Name',
+      fieldType: 'Task Type',
+      placeholderType: 'e.g. HTML Delivery',
+      fieldDate: 'Date',
+      fieldModel: 'Model Used',
+      fieldAcceptance: 'Observable Acceptance Criteria',
+      fieldOutcome: 'Outcome',
+      outcomePending: 'Pending',
+      outcomePassed: 'Passed',
+      outcomeFailed: 'Failed',
+      fieldWorkMinutes: 'Work Minutes',
+      fieldReworkMinutes: 'Rework Minutes',
+      legendApi: 'API Cost',
+      hintApi: 'Leave unchecked when unbilled or unknown. Unknown values are never counted as 0.',
+      checkApiKnown: 'I know the API cost for this task',
+      fieldApiAmount: 'Cost Amount',
+      fieldCurrency: 'Currency',
+      legendUsage: 'Subscription Quota Observation',
+      hintUsage: 'Record raw before/after readings only. Percentage points, tokens, requests, and money are never auto-converted.',
+      checkUsageKnown: 'I observed before/after readings in the same quota window',
+      fieldUsageUnit: 'Unit',
+      unitPct: 'Percentage points',
+      unitTokens: 'Tokens',
+      unitRequests: 'Requests',
+      unitCredits: 'Credits',
+      unitMinutes: 'Minutes',
+      unitOther: 'Other',
+      fieldUnitLabel: 'Custom Unit',
+      fieldUsageBefore: 'Before',
+      fieldUsageAfter: 'After',
+      fieldWindowLabel: 'Quota Window',
+      placeholderWindow: 'e.g. 2026-10-29 Daily Window',
+      checkComparable: 'Readings come from the same comparable window',
+      checkReset: 'Quota window reset during observation',
+      legendWage: 'Human Cost Estimate (Optional)',
+      hintWage: 'Enter an explicit hourly rate. Totals stay separated by currency without FX conversion.',
+      checkWageKnown: 'Estimate human cost with hourly rate',
+      fieldWageAmount: 'Hourly Rate',
+      fieldNotes: 'Notes',
+      dirtyNote: 'Unsaved form draft (auto-saved for this session). Save or reset before importing, loading samples, or exporting.',
+      saveTask: 'Save Task',
+      saveEdit: 'Save Changes',
+      cancelEdit: 'Cancel Edit',
+      recordsTitle: 'Task Records',
+      recordsSubtitle: 'Search, filters, sorting, and pagination only change on-screen view; exports always include all records.',
+      resetFilters: 'Reset Filters',
+      searchLabel: 'Search Tasks',
+      searchPlaceholder: 'Search by name, type, model, criteria, or notes…',
+      filterOutcome: 'Outcome',
+      filterAll: 'All',
+      filterType: 'Task Type',
+      filterAllTypes: 'All Types',
+      filterModel: 'Model',
+      filterAllModels: 'All Models',
+      sortBy: 'Sort By',
+      sortDateDesc: 'Date: Newest First',
+      sortDateAsc: 'Date: Oldest First',
+      sortMinutesDesc: 'Total Minutes: High to Low',
+      sortReworkDesc: 'Rework Minutes: High to Low',
+      sortNameAsc: 'Task Name: A → Z',
+      pageSizeLabel: 'Per Page',
+      pagePrev: 'Previous',
+      pageNext: 'Next',
+      summaryTitle: 'Cost & Peer Task Summary',
+      summaryHint: 'Peer task groups report the median total minutes of Passed tasks only with sample counts. Descriptive only; does not prove causal AI savings.',
+      exportTitle: 'Export Reports',
+      exportSubtitle: 'JSON for full backup; CSV for spreadsheet analysis (formula-injection safe); Markdown for methodology-aware reports.',
+      exportCsv: 'Export CSV Details',
+      exportMd: 'Export Markdown Report',
+      proBadge: 'Free Offline Core Forever · Optional Pure-Digital Pack',
+      proTitle: 'AI Task Ledger Pro Companion Kit ($19 One-Time)',
+      proDesc: 'The offline core ledger stays 100% free and local forever. Want multi-month baseline review sheets, team QA checklists, and prompt-rework audit playbooks? Grab the one-time digital pack (no subscription).',
+      proCta: 'Get Pro Companion Kit ($19)',
+      footerPledge: '100% client-side in your browser · Zero remote requests · You own your ledger.',
+      footerSource: 'GitHub Repository (MIT)',
+      disabledEmptyHint: 'Export and Clear are disabled while the ledger is empty. Add a task, load sample data, or import a JSON backup.',
+      disabledBusyHint: 'Data actions are temporarily disabled while an import or export is in progress.',
+      emptyTitle: 'No tasks recorded yet',
+      emptyBody: 'Log your first completed AI task with work/rework minutes and observable criteria, or load 3 synthetic sample tasks to inspect the workflow.',
+      emptyCtaNew: 'Log First Task',
+      emptyFilteredTitle: 'No tasks match your current filters',
+      emptyFilteredBody: 'Adjust your search query, outcome, type, or model filter. Exports still include every saved task.',
+      editBtn: 'Edit',
+      deleteBtn: 'Delete',
+      identitySynthetic: 'Synthetic Sample',
+      identityReal: 'Personal Record',
+      labelIdentity: 'Identity',
+      labelModel: 'Model',
+      labelMinutes: 'Work / Rework',
+      labelApi: 'API Cost',
+      labelWage: 'Hourly Rate',
+      minuteUnit: 'min',
+      unknownApiText: 'Unknown (not 0)',
+      acceptancePrefix: 'Acceptance: ',
+      notesPrefix: 'Notes: ',
+      usagePrefix: 'Subscription quota: ',
+      usageWindowPrefix: '; Window: ',
+      usageNoConvert: '. Never converted to currency.',
+      usageReset: 'Window reset, not comparable',
+      usageIncomparable: 'Incomparable window',
+      partialPrefix: 'Partial · Omitted: ',
+      partialApi: 'API cost',
+      partialWage: 'Hourly wage',
+      partialUsage: 'Quota',
+      summaryCostTitle: 'Cost Totals (Separated by Currency)',
+      summaryNoApi: 'No known API costs recorded; unknown entries stay unknown.',
+      summaryHumanPrefix: 'Human estimate ',
+      summaryCompTitle: 'Peer Task Passed Samples',
+      summaryNoComp: 'No comparable personal records yet.',
+      summaryUnavailable: 'N/A',
+      statusSaved: 'Task saved to browser storage.',
+      statusMemoryOnly: 'Saved in memory only; storage failed. Export a recovery JSON backup now.',
+      statusDeleted: 'Task deleted.',
+      statusSampleLoaded: 'Synthetic sample tasks loaded.',
+      statusCleared: 'All tasks cleared.',
+      statusImported: 'Import complete.',
+      statusImportCancelled: 'Import read cancelled.',
+      statusResetDone: 'Form reset.',
+      statusUndoDone: 'Restored cleared form draft.',
+      errDirty: 'Form has unsaved changes. Save or reset the form first.',
+      errImportTooLarge: 'Import failed: file exceeds the 10 MB limit. Existing data was not changed.',
+      errImportRead: 'Import failed: could not read the selected file. Please try again.',
+      errPermissionDenied: 'Storage permission denied (localStorage blocked by browser privacy or sandbox policy). The app continues safely in memory — export a JSON backup to keep your work.',
+      confirmDiscardEdit: 'You have unsaved edits. Discard changes and cancel editing?',
+      todayBannerPrefix: 'Reference date ',
+      todayBannerSuffix: ' (pinned via URL parameter)',
+      docTitle: 'AI Task Ledger — Offline AI Task Effort, Cost & Quota Tracker',
+      ariaInterfaceSettings: 'Interface settings',
+      ariaLangToggle: 'Switch interface language between English and Chinese',
+      ariaDataActions: 'Data actions',
+      ariaLedgerStats: 'Ledger overview',
+      ariaFilterBar: 'Task search, filters, sorting, and pagination',
+      ariaPagination: 'Task pagination',
+      ariaFooterLinks: 'Project and contact links'
+    }
+  };
+
+  function tr(key) {
+    var dict = I18N[currentLang] || I18N.zh;
+    return dict[key] !== undefined ? dict[key] : (I18N.zh[key] || key);
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function setAttr(node, name, value) {
+    if (node && typeof node.setAttribute === 'function') node.setAttribute(name, value);
+  }
+  function removeAttr(node, name) {
+    if (node && typeof node.removeAttribute === 'function') node.removeAttribute(name);
+  }
+  function toggleClass(node, cls, on) {
+    if (!node) return;
+    if (node.classList && typeof node.classList.toggle === 'function') {
+      node.classList.toggle(cls, !!on);
+    }
+  }
+  function queryAll(selector) {
+    return typeof document.querySelectorAll === 'function' ? Array.from(document.querySelectorAll(selector)) : [];
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function isPermissionDeniedError(e) {
+    if (!e) return false;
+    var name = String(e.name || '');
+    var msg = String(e.message || '');
+    if (name === 'SecurityError') return true;
+    return /security\s*error|permission[\s_-]?denied|access is denied|storage.*denied|operation is insecure/i.test(msg);
+  }
+
+  function getSessionStorage() {
+    try {
+      return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function safeStorageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, val) {
+    try {
+      localStorage.setItem(key, val);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function today() {
+    var q = new URLSearchParams(location.search).get('today');
+    if (q && C.validDate(q)) {
+      $('today-banner').textContent = tr('todayBannerPrefix') + q + tr('todayBannerSuffix');
+      $('today-banner').hidden = false;
+      return q;
+    }
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function showPermissionDenied(msg) {
+    lastStorageBlocked = true;
+    $('permission-denied-text').textContent = msg || tr('errPermissionDenied');
+    $('permission-denied-banner').hidden = false;
+    if (corruptRaw === null) $('storage-warning').hidden = true;
+  }
+
+  function warnStorage(msg) {
+    $('storage-warning-text').textContent = msg;
+    $('export-corrupt').hidden = corruptRaw === null;
+    $('storage-warning').hidden = false;
+  }
+
+  function clearStorageBanners() {
+    lastStorageBlocked = false;
+    $('permission-denied-banner').hidden = true;
+    $('storage-warning').hidden = true;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var v = C.validateImport(raw, currentLang);
+      if (!v.ok) {
+        corruptRaw = raw;
+        throw new Error(v.error);
+      }
+      state = v.data;
+    } catch (e) {
+      if (isPermissionDeniedError(e)) {
+        showPermissionDenied(tr('errPermissionDenied'));
+      } else {
+        warnStorage(currentLang === 'en'
+          ? ('Saved browser data could not be read: ' + e.message + '. Current in-memory data can still be exported.')
+          : ('浏览器中的已保存数据无法读取：' + e.message + '。当前内存数据仍可导出。'));
+      }
+    }
+  }
+
+  function syncSynthetic() {
+    state.synthetic = state.tasks.some(function (t) { return t.synthetic === true; });
+  }
+
+  function save() {
+    syncSynthetic();
+    try {
+      if (corruptRaw !== null) localStorage.setItem(RECOVERY_PREFIX + Date.now(), corruptRaw);
+      localStorage.setItem(KEY, JSON.stringify(state));
+      corruptRaw = null;
+      clearStorageBanners();
+      return true;
+    } catch (e) {
+      if (isPermissionDeniedError(e)) {
+        showPermissionDenied(tr('errPermissionDenied'));
+      } else {
+        warnStorage(currentLang === 'en'
+          ? ('Save failed: ' + e.message + '. Export a JSON backup immediately; valid in-memory data will be exported cleanly.')
+          : ('保存失败：' + e.message + '。请立即导出 JSON 备份；当前内存中的有效数据仍会完整导出。'));
+      }
+      return false;
+    }
+  }
+
+  function flash(msg, kind) {
+    if (flashTimer !== null && typeof clearTimeout === 'function') {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
+    var statusEl = $('status');
+    statusEl.textContent = msg;
+    statusEl.className = kind === 'error' ? 'banner danger' : 'banner';
+    statusEl.hidden = false;
+    flashTimer = setTimeout(function () {
+      statusEl.hidden = true;
+      flashTimer = null;
+    }, 4000);
+  }
+
+  function setLoading(active, text, onCancel) {
+    isLoading = !!active;
+    loadingCancelFn = active && typeof onCancel === 'function' ? onCancel : null;
+    $('loading-text').textContent = text || tr('loadingDefault');
+    $('cancel-loading').hidden = !loadingCancelFn;
+    $('loading-indicator').hidden = !isLoading;
+    setAttr($('loading-indicator'), 'aria-busy', isLoading ? 'true' : 'false');
+    setAttr($('task-list'), 'aria-busy', isLoading ? 'true' : 'false');
+    updateDisabledStates();
+  }
+
+  function updateDisabledStates() {
+    var empty = state.tasks.length === 0;
+    var disableData = empty || isLoading;
+    ['export-json', 'clear-all', 'export-csv', 'export-md'].forEach(function (id) {
+      var btn = $(id);
+      btn.disabled = disableData;
+      setAttr(btn, 'aria-disabled', disableData ? 'true' : 'false');
+    });
+    ['load-sample', 'pick-import'].forEach(function (id) {
+      var btn = $(id);
+      btn.disabled = isLoading;
+      setAttr(btn, 'aria-disabled', isLoading ? 'true' : 'false');
+    });
+    var reason = isLoading ? tr('disabledBusyHint') : (empty ? tr('disabledEmptyHint') : '');
+    $('toolbar-disabled-hint').textContent = reason;
+    $('toolbar-disabled-hint').hidden = !reason;
+    $('export-disabled-hint').textContent = reason;
+    $('export-disabled-hint').hidden = !reason;
+  }
+
+  function updateOfflineBadge() {
+    var offline = nav && nav.onLine === false;
+    var badge = $('offline-badge');
+    badge.textContent = offline ? tr('offlineOn') : tr('offlineLocal');
+    toggleClass(badge, 'is-offline', offline);
+  }
+
+  function captureFormSnapshot() {
+    return {
+      editingId: editingId,
+      name: $('name').value,
+      type: $('type').value,
+      date: $('date').value,
+      model: $('model').value,
+      acceptance: $('acceptance').value,
+      outcome: $('outcome').value,
+      workMinutes: $('work-minutes').value,
+      reworkMinutes: $('rework-minutes').value,
+      apiKnown: $('api-known').checked,
+      apiAmount: $('api-amount').value,
+      apiCurrency: $('api-currency').value,
+      usageKnown: $('usage-known').checked,
+      usageUnit: $('usage-unit').value,
+      unitLabel: $('unit-label').value,
+      usageBefore: $('usage-before').value,
+      usageAfter: $('usage-after').value,
+      windowLabel: $('window-label').value,
+      usageComparable: $('usage-comparable').checked,
+      usageReset: $('usage-reset').checked,
+      wageKnown: $('wage-known').checked,
+      wageAmount: $('wage-amount').value,
+      wageCurrency: $('wage-currency').value,
+      notes: $('notes').value
+    };
+  }
+
+  function applyFormSnapshot(snap) {
+    editingId = snap.editingId || null;
+    $('name').value = snap.name || '';
+    $('type').value = snap.type || '';
+    $('date').value = snap.date || today();
+    $('model').value = snap.model || '';
+    $('acceptance').value = snap.acceptance || '';
+    $('outcome').value = snap.outcome || 'pending';
+    $('work-minutes').value = snap.workMinutes !== undefined ? String(snap.workMinutes) : '0';
+    $('rework-minutes').value = snap.reworkMinutes !== undefined ? String(snap.reworkMinutes) : '0';
+    $('api-known').checked = !!snap.apiKnown;
+    $('api-amount').value = snap.apiAmount || '';
+    $('api-currency').value = snap.apiCurrency || 'USD';
+    $('usage-known').checked = !!snap.usageKnown;
+    $('usage-unit').value = snap.usageUnit || 'percentage_points';
+    $('unit-label').value = snap.unitLabel || '';
+    $('usage-before').value = snap.usageBefore || '';
+    $('usage-after').value = snap.usageAfter || '';
+    $('window-label').value = snap.windowLabel || '';
+    $('usage-comparable').checked = snap.usageComparable !== false;
+    $('usage-reset').checked = !!snap.usageReset;
+    $('wage-known').checked = !!snap.wageKnown;
+    $('wage-amount').value = snap.wageAmount || '';
+    $('wage-currency').value = snap.wageCurrency || 'USD';
+    $('notes').value = snap.notes || '';
+    toggleFields();
+    $('form-title').textContent = editingId ? tr('formTitleEdit') : tr('formTitleAdd');
+    $('save-task').textContent = editingId ? tr('saveEdit') : tr('saveTask');
+    $('cancel-edit').hidden = !editingId;
+  }
+
+  function persistDraft() {
+    var ss = getSessionStorage();
+    if (!ss) return;
+    try {
+      if (!dirty) {
+        ss.removeItem(DRAFT_KEY);
+      } else {
+        ss.setItem(DRAFT_KEY, JSON.stringify(captureFormSnapshot()));
+      }
+    } catch (e) {
+      if (isPermissionDeniedError(e)) showPermissionDenied(tr('errPermissionDenied'));
+    }
+  }
+
+  function restoreDraftIfAny() {
+    var ss = getSessionStorage();
+    if (!ss) return;
+    try {
+      var raw = ss.getItem(DRAFT_KEY);
+      if (!raw) return;
+      var snap = JSON.parse(raw);
+      if (!snap || typeof snap !== 'object') return;
+      var hasContent = Boolean((snap.name && snap.name.trim()) || (snap.type && snap.type.trim()) ||
+        (snap.model && snap.model.trim()) || (snap.acceptance && snap.acceptance.trim()) || (snap.notes && snap.notes.trim()));
+      if (!hasContent) {
+        ss.removeItem(DRAFT_KEY);
+        return;
+      }
+      applyFormSnapshot(snap);
+      dirty = true;
+      $('dirty-note').hidden = false;
+      $('draft-restored-banner').hidden = false;
+    } catch (e) {
+      // Ignore corrupt session draft safely
+    }
+  }
+
+  function setDirty(v, skipDraftPersist) {
+    dirty = v;
+    $('dirty-note').hidden = !v;
+    if (!v) $('draft-restored-banner').hidden = true;
+    if (!skipDraftPersist) persistDraft();
+  }
+
+  function money(cents) { return (cents / 100).toFixed(2); }
+  function unitName(u) {
+    var map = {
+      percentage_points: tr('unitPct'),
+      tokens: tr('unitTokens'),
+      requests: tr('unitRequests'),
+      credits: tr('unitCredits'),
+      minutes: tr('unitMinutes'),
+      other: u.unitLabel
+    };
+    return map[u.unit] || u.unit;
+  }
+  function outcomeName(x) {
+    return { pending: tr('outcomePending'), passed: tr('outcomePassed'), failed: tr('outcomeFailed') }[x] || x;
+  }
+  function requiredNumber(id) { var v = $(id).value.trim(); return v === '' ? NaN : Number(v); }
+  function blockIfDirty() { if (!dirty) return false; showError(tr('errDirty')); return true; }
+  function showError(msg) { $('form-error').textContent = msg; $('form-error').hidden = false; $('form-error').focus(); }
+  function hideError() { $('form-error').hidden = true; }
+
+  function openDialog(panelId, focusId) {
+    if (document.activeElement && document.activeElement !== document.body) {
+      lastFocusBeforeDialog = document.activeElement;
+    }
+    $(panelId).hidden = false;
+    $(focusId).focus();
+  }
+
+  function restoreDialogFocus() {
+    var target = lastFocusBeforeDialog;
+    lastFocusBeforeDialog = null;
+    if (target && typeof target.focus === 'function' && (target.isConnected === undefined || target.isConnected)) {
+      target.focus();
+    }
+  }
+
+  function ask(text, action) {
+    pendingAction = action;
+    $('confirm-text').textContent = text;
+    openDialog('confirm-panel', 'confirm-yes');
+  }
+  function closeAsk() {
+    var wasOpen = !$('confirm-panel').hidden;
+    pendingAction = null;
+    $('confirm-panel').hidden = true;
+    if (wasOpen) restoreDialogFocus();
+  }
+
+  function cancelImport() {
+    var wasOpen = !$('import-panel').hidden;
+    importSequence++;
+    pendingImport = null;
+    if (activeReader) {
+      var readerToAbort = activeReader;
+      activeReader = null;
+      if (typeof readerToAbort.abort === 'function') {
+        try { readerToAbort.abort(); } catch (e) {}
+      }
+    }
+    if (isLoading) setLoading(false);
+    $('import-panel').hidden = true;
+    if (wasOpen) restoreDialogFocus();
+  }
+
+  function download(name, content, type) {
+    setLoading(true, tr('loadingExport'));
+    try {
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(new Blob([content], { type: type }));
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function syncDynamicFilterSelects() {
+    var typeSel = $('filter-type');
+    var modelSel = $('filter-model');
+    var prevType = typeSel.value || 'all';
+    var prevModel = modelSel.value || 'all';
+    var types = Array.from(new Set(state.tasks.map(function (t) { return t.type; }))).sort(function (a, b) {
+      return a.localeCompare(b, currentLang === 'en' ? 'en' : 'zh-CN');
+    });
+    var models = Array.from(new Set(state.tasks.map(function (t) { return t.model; }))).sort(function (a, b) {
+      return a.localeCompare(b, currentLang === 'en' ? 'en' : 'zh-CN');
+    });
+
+    typeSel.replaceChildren();
+    var allTypeOpt = el('option', '', tr('filterAllTypes'));
+    allTypeOpt.value = 'all';
+    typeSel.appendChild(allTypeOpt);
+    types.forEach(function (tp) {
+      var o = el('option', '', tp);
+      o.value = tp;
+      typeSel.appendChild(o);
+    });
+    typeSel.value = types.indexOf(prevType) >= 0 ? prevType : 'all';
+
+    modelSel.replaceChildren();
+    var allModelOpt = el('option', '', tr('filterAllModels'));
+    allModelOpt.value = 'all';
+    modelSel.appendChild(allModelOpt);
+    models.forEach(function (m) {
+      var o = el('option', '', m);
+      o.value = m;
+      modelSel.appendChild(o);
+    });
+    modelSel.value = models.indexOf(prevModel) >= 0 ? prevModel : 'all';
+  }
+
+  function getFilteredSortedTasks() {
+    var outcomeFilter = $('filter').value || 'all';
+    var typeFilter = $('filter-type').value || 'all';
+    var modelFilter = $('filter-model').value || 'all';
+    var sortBy = $('sort-by').value || 'date_desc';
+    var q = searchQuery.trim().toLowerCase();
+
+    var filtered = state.tasks.filter(function (t) {
+      if (outcomeFilter !== 'all' && t.outcome !== outcomeFilter) return false;
+      if (typeFilter !== 'all' && t.type !== typeFilter) return false;
+      if (modelFilter !== 'all' && t.model !== modelFilter) return false;
+      if (q) {
+        var hay = (t.name + ' ' + t.type + ' ' + t.model + ' ' + t.acceptance + ' ' + (t.notes || '')).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+
+    return filtered.slice().sort(function (a, b) {
+      if (sortBy === 'date_asc') return a.date.localeCompare(b.date) || a.id.localeCompare(b.id);
+      if (sortBy === 'minutes_desc') return (b.workMinutes + b.reworkMinutes) - (a.workMinutes + a.reworkMinutes) || b.date.localeCompare(a.date);
+      if (sortBy === 'rework_desc') return b.reworkMinutes - a.reworkMinutes || b.date.localeCompare(a.date);
+      if (sortBy === 'name_asc') return a.name.localeCompare(b.name, currentLang === 'en' ? 'en' : 'zh-CN');
+      return b.date.localeCompare(a.date) || b.id.localeCompare(a.id);
+    });
+  }
+
+  function hasActiveFilters() {
+    var outcomeFilter = $('filter').value || 'all';
+    var typeFilter = $('filter-type').value || 'all';
+    var modelFilter = $('filter-model').value || 'all';
+    return outcomeFilter !== 'all' || typeFilter !== 'all' || modelFilter !== 'all' || searchQuery.trim() !== '';
+  }
+
+  function resetAllFilters() {
+    searchQuery = '';
+    $('search-input').value = '';
+    $('filter').value = 'all';
+    $('filter-type').value = 'all';
+    $('filter-model').value = 'all';
+    currentPage = 1;
+    renderListOnly();
+  }
+
+  function renderListOnly() {
+    var list = $('task-list');
+    var filtered = getFilteredSortedTasks();
+    var pageSize = parseInt($('page-size').value, 10) || 25;
+    var totalFiltered = filtered.length;
+    var totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    var startIdx = (currentPage - 1) * pageSize;
+    var pageItems = filtered.slice(startIdx, startIdx + pageSize);
+
+    $('reset-filters').hidden = !hasActiveFilters();
+
+    if (totalFiltered === 0) {
+      $('list-meta').textContent = state.tasks.length === 0
+        ? (currentLang === 'en' ? '0 tasks in ledger' : '账本共 0 条任务')
+        : (currentLang === 'en' ? ('0 matching of ' + state.tasks.length + ' total tasks') : ('匹配 0 条 / 共 ' + state.tasks.length + ' 条任务'));
+      $('pagination-bar').hidden = true;
+    } else {
+      var from = startIdx + 1;
+      var to = startIdx + pageItems.length;
+      $('list-meta').textContent = currentLang === 'en'
+        ? ('Showing ' + from + '–' + to + ' of ' + totalFiltered + ' matching (' + state.tasks.length + ' total)')
+        : ('显示第 ' + from + '–' + to + ' 条，共匹配 ' + totalFiltered + ' 条（总计 ' + state.tasks.length + ' 条）');
+      $('pagination-bar').hidden = totalPages <= 1;
+      $('page-info').textContent = currentLang === 'en'
+        ? ('Page ' + currentPage + ' / ' + totalPages)
+        : ('第 ' + currentPage + ' / ' + totalPages + ' 页');
+      $('page-prev').disabled = currentPage <= 1;
+      $('page-next').disabled = currentPage >= totalPages;
+    }
+
+    list.replaceChildren();
+    if (!pageItems.length) {
+      var emptyBox = el('div', 'empty-state');
+      if (state.tasks.length === 0) {
+        emptyBox.append(el('h3', '', tr('emptyTitle')), el('p', '', tr('emptyBody')));
+        var ctaRow = el('div', 'actions');
+        var newBtn = el('button', '', tr('emptyCtaNew'));
+        newBtn.type = 'button';
+        newBtn.addEventListener('click', function () {
+          $('name').focus();
+          if (typeof $('form-title').scrollIntoView === 'function') $('form-title').scrollIntoView({ behavior: 'smooth' });
+        });
+        var sampleBtn = el('button', '', tr('loadSample'));
+        sampleBtn.type = 'button';
+        sampleBtn.addEventListener('click', triggerLoadSample);
+        ctaRow.append(newBtn, sampleBtn);
+        emptyBox.appendChild(ctaRow);
+      } else {
+        emptyBox.append(el('h3', '', tr('emptyFilteredTitle')), el('p', '', tr('emptyFilteredBody')));
+        var resetRow = el('div', 'actions');
+        var clearFilterBtn = el('button', '', tr('resetFilters'));
+        clearFilterBtn.type = 'button';
+        clearFilterBtn.addEventListener('click', resetAllFilters);
+        resetRow.appendChild(clearFilterBtn);
+        emptyBox.appendChild(resetRow);
+      }
+      list.appendChild(emptyBox);
+      return;
+    }
+
+    var cards = pageItems.map(function (t) { return taskCard(t); });
+    cards.forEach(function (card) { list.appendChild(card); });
+  }
+
+  function render() {
+    var s = C.summarize(state);
+    $('stat-tasks').textContent = s.realTasks + ' / ' + s.tasks;
+    $('stat-passed').textContent = String(s.passed);
+    $('stat-unknown').textContent = String(s.unknownApi);
+    $('stat-minutes').textContent = String(state.tasks.filter(function (t) { return !t.synthetic; }).reduce(function (n, t) {
+      return n + t.workMinutes + t.reworkMinutes;
+    }, 0));
+    $('sample-banner').hidden = !state.synthetic;
+    syncDynamicFilterSelects();
+    renderListOnly();
+    renderSummary(s);
+    updateDisabledStates();
+  }
+
+  function taskCard(t) {
+    var a = el('article', 'task');
+    var h = el('header');
+    var title = el('div');
+    title.append(el('h3', '', t.name), el('span', 'hint', t.date + ' · ' + t.type + ' · ' + outcomeName(t.outcome)));
+
+    var badgeRow = el('div', 'badge-row');
+    if (t.synthetic) badgeRow.appendChild(el('span', 'badge badge-synthetic', tr('identitySynthetic')));
+    var outcomeBadgeCls = t.outcome === 'passed' ? 'badge badge-passed' : (t.outcome === 'failed' ? 'badge badge-failed' : 'badge');
+    badgeRow.appendChild(el('span', outcomeBadgeCls, outcomeName(t.outcome)));
+
+    var missingOptional = [];
+    if (t.api === null) missingOptional.push(tr('partialApi'));
+    if (t.wage === null) missingOptional.push(tr('partialWage'));
+    if (t.subscriptionUsage === null) missingOptional.push(tr('partialUsage'));
+    if (missingOptional.length > 0) {
+      badgeRow.appendChild(el('span', 'badge badge-partial', tr('partialPrefix') + missingOptional.join(' / ')));
+    }
+    title.appendChild(badgeRow);
+    h.appendChild(title);
+
+    var btns = el('div', 'actions');
+    var edit = el('button', '', tr('editBtn'));
+    var del = el('button', 'danger', tr('deleteBtn'));
+    edit.type = del.type = 'button';
+    edit.addEventListener('click', function () {
+      if (blockIfDirty()) return;
+      fillForm(t);
+    });
+    del.addEventListener('click', function () {
+      if (blockIfDirty()) return;
+      var confirmMsg = currentLang === 'en'
+        ? ('Delete "' + t.name + '"? Time, cost, and quota observations for this task will be removed.')
+        : ('删除“' + t.name + '”？该任务的时间、费用和额度观察会一并删除。');
+      ask(confirmMsg, function () {
+        var wasEditing = editingId === t.id;
+        state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+        if (wasEditing) resetForm();
+        var persisted = save();
+        render();
+        flash(persisted ? tr('statusDeleted') : tr('statusMemoryOnly'), persisted ? 'ok' : 'error');
+      });
+    });
+    btns.append(edit, del);
+    h.appendChild(btns);
+    a.appendChild(h);
+
+    var dl = el('dl');
+    var metaRows = [
+      [tr('labelIdentity'), t.synthetic ? tr('identitySynthetic') : tr('identityReal')],
+      [tr('labelModel'), t.model],
+      [tr('labelMinutes'), t.workMinutes + ' / ' + t.reworkMinutes + ' ' + tr('minuteUnit')],
+      [tr('labelApi'), t.api ? t.api.currency + ' ' + money(t.api.amountCents) : tr('unknownApiText')]
+    ];
+    if (t.wage) {
+      metaRows.push([tr('labelWage'), t.wage.currency + ' ' + money(t.wage.centsPerHour) + '/h']);
+    }
+    metaRows.forEach(function (x) {
+      var d = el('div');
+      d.append(el('dt', '', x[0]), el('dd', '', x[1]));
+      dl.appendChild(d);
+    });
+    a.append(dl, el('p', 'acceptance', tr('acceptancePrefix') + t.acceptance));
+    if (t.subscriptionUsage) {
+      var u = C.usageDelta(t.subscriptionUsage);
+      var value = u.status === 'observed'
+        ? String(u.delta) + ' ' + unitName(t.subscriptionUsage)
+        : (u.status === 'reset' ? tr('usageReset') : tr('usageIncomparable'));
+      a.appendChild(el('p', 'hint', tr('usagePrefix') + value + tr('usageWindowPrefix') + t.subscriptionUsage.windowLabel + tr('usageNoConvert')));
+    }
+    if (t.notes) a.appendChild(el('p', 'hint', tr('notesPrefix') + t.notes));
+    return a;
+  }
+
+  function renderSummary(s) {
+    var root = $('summary');
+    root.replaceChildren();
+    var grid = el('div', 'summary-grid');
+    var cost = el('article', 'summary-card');
+    var comp = el('article', 'summary-card');
+
+    cost.appendChild(el('h3', '', tr('summaryCostTitle')));
+    if (!s.apiByCurrency.length) cost.appendChild(el('p', 'hint', tr('summaryNoApi')));
+    s.apiByCurrency.forEach(function (x) { cost.appendChild(el('p', '', 'API ' + x.currency + ' ' + money(x.cents))); });
+    s.humanByCurrency.forEach(function (x) { cost.appendChild(el('p', '', tr('summaryHumanPrefix') + x.currency + ' ' + money(x.cents))); });
+    cost.appendChild(el('p', 'hint', currentLang === 'en'
+      ? ('Personal records counted: ' + s.realTasks + ' (plus ' + s.syntheticTasks + ' synthetic excluded). Unknown API cost: ' + s.unknownApi + '; unknown hourly wage: ' + s.unknownWage + '. Known amounts stay separated by currency and unknown values are never defaulted to 0.')
+      : ('以下只统计 ' + s.realTasks + ' 条本人记录；另有 ' + s.syntheticTasks + ' 条合成示例不进入指标。API 费用未知 ' + s.unknownApi + ' 项；人工时薪未知 ' + s.unknownWage + ' 项。已知金额按币种分别显示，不把未知补成 0。')));
+
+    comp.appendChild(el('h3', '', tr('summaryCompTitle')));
+    if (!s.comparisons.length) comp.appendChild(el('p', 'hint', tr('summaryNoComp')));
+    s.comparisons.forEach(function (g) {
+      var txt = currentLang === 'en'
+        ? (g.type + ': total ' + g.total + ', passed ' + g.passed + '; passed median total minutes ' + (g.medianPassedMinutes === null ? tr('summaryUnavailable') : g.medianPassedMinutes + ' min'))
+        : (g.type + '：全部 ' + g.total + ' 项，通过 ' + g.passed + ' 项；通过样本总耗时中位数 ' + (g.medianPassedMinutes === null ? tr('summaryUnavailable') : g.medianPassedMinutes + ' 分钟'));
+      comp.appendChild(el('p', '', txt));
+    });
+    grid.append(cost, comp);
+    root.appendChild(grid);
+  }
+
+  function allocateNewId() {
+    if (!draftTaskId) {
+      var existingIds = new Set(state.tasks.map(function (t) { return t.id; }));
+      draftTaskId = typeof C.generateTaskId === 'function'
+        ? C.generateTaskId(existingIds)
+        : ('task_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8));
+    }
+    return draftTaskId;
+  }
+
+  function formValue() {
+    var id = editingId || allocateNewId();
+    var api = null, usage = null, wage = null;
+    if ($('api-known').checked) {
+      api = { amountCents: C.parseMoney($('api-amount').value), currency: $('api-currency').value.trim().toUpperCase() };
+    }
+    if ($('usage-known').checked) {
+      usage = {
+        unit: $('usage-unit').value,
+        unitLabel: $('unit-label').value,
+        before: requiredNumber('usage-before'),
+        after: requiredNumber('usage-after'),
+        windowLabel: $('window-label').value,
+        comparable: $('usage-comparable').checked,
+        reset: $('usage-reset').checked
+      };
+    }
+    if ($('wage-known').checked) {
+      wage = { centsPerHour: C.parseMoney($('wage-amount').value), currency: $('wage-currency').value.trim().toUpperCase() };
+    }
+    var existing = editingId ? state.tasks.find(function (t) { return t.id === editingId; }) : null;
+    return {
+      id: id,
+      synthetic: existing ? existing.synthetic === true : false,
+      name: $('name').value,
+      type: $('type').value,
+      date: $('date').value,
+      model: $('model').value,
+      acceptance: $('acceptance').value,
+      outcome: $('outcome').value,
+      workMinutes: requiredNumber('work-minutes'),
+      reworkMinutes: requiredNumber('rework-minutes'),
+      api: api,
+      subscriptionUsage: usage,
+      wage: wage,
+      notes: $('notes').value
+    };
+  }
+
+  function recoveryState() {
+    var copy = JSON.parse(JSON.stringify(state));
+    if (dirty) {
+      var draft = formValue();
+      var err = C.validateTask(draft, currentLang);
+      if (!err) {
+        var cleanedDraft = typeof C.cleanTask === 'function' ? C.cleanTask(draft) : draft;
+        var i = copy.tasks.findIndex(function (t) { return t.id === cleanedDraft.id; });
+        if (i >= 0) copy.tasks[i] = cleanedDraft; else copy.tasks.push(cleanedDraft);
+      }
+    }
+    copy.synthetic = copy.tasks.some(function (t) { return t.synthetic === true; });
+    var checked = C.validateState(copy, currentLang);
+    return checked.ok ? checked.data : state;
+  }
+
+  function resetForm(options) {
+    var opts = options || {};
+    if (opts.allowUndo && dirty) {
+      lastClearedDraft = captureFormSnapshot();
+      $('undo-reset-btn').hidden = false;
+    } else if (!opts.keepUndo) {
+      lastClearedDraft = null;
+      $('undo-reset-btn').hidden = true;
+    }
+    editingId = null;
+    draftTaskId = null;
+    $('task-form').reset();
+    $('date').value = today();
+    $('work-minutes').value = '0';
+    $('rework-minutes').value = '0';
+    $('api-currency').value = 'USD';
+    $('wage-currency').value = 'USD';
+    $('usage-comparable').checked = true;
+    toggleFields();
+    $('form-title').textContent = tr('formTitleAdd');
+    $('save-task').textContent = tr('saveTask');
+    $('cancel-edit').hidden = true;
+    hideError();
+    setDirty(false, !!opts.skipDraftClear);
+  }
+
+  function fillForm(t) {
+    editingId = t.id;
+    draftTaskId = null;
+    lastClearedDraft = null;
+    $('undo-reset-btn').hidden = true;
+    $('name').value = t.name;
+    $('type').value = t.type;
+    $('date').value = t.date;
+    $('model').value = t.model;
+    $('acceptance').value = t.acceptance;
+    $('outcome').value = t.outcome;
+    $('work-minutes').value = String(t.workMinutes);
+    $('rework-minutes').value = String(t.reworkMinutes);
+    $('api-known').checked = !!t.api;
+    if (t.api) {
+      $('api-amount').value = money(t.api.amountCents);
+      $('api-currency').value = t.api.currency;
+    } else {
+      $('api-amount').value = '';
+      $('api-currency').value = 'USD';
+    }
+    $('usage-known').checked = !!t.subscriptionUsage;
+    if (t.subscriptionUsage) {
+      $('usage-unit').value = t.subscriptionUsage.unit;
+      $('unit-label').value = t.subscriptionUsage.unitLabel;
+      $('usage-before').value = String(t.subscriptionUsage.before);
+      $('usage-after').value = String(t.subscriptionUsage.after);
+      $('window-label').value = t.subscriptionUsage.windowLabel;
+      $('usage-comparable').checked = t.subscriptionUsage.comparable;
+      $('usage-reset').checked = t.subscriptionUsage.reset;
+    } else {
+      $('usage-unit').value = 'percentage_points';
+      $('unit-label').value = '';
+      $('usage-before').value = '';
+      $('usage-after').value = '';
+      $('window-label').value = '';
+      $('usage-comparable').checked = true;
+      $('usage-reset').checked = false;
+    }
+    $('wage-known').checked = !!t.wage;
+    if (t.wage) {
+      $('wage-amount').value = money(t.wage.centsPerHour);
+      $('wage-currency').value = t.wage.currency;
+    } else {
+      $('wage-amount').value = '';
+      $('wage-currency').value = 'USD';
+    }
+    $('notes').value = t.notes;
+    toggleFields();
+    $('form-title').textContent = tr('formTitleEdit');
+    $('save-task').textContent = tr('saveEdit');
+    $('cancel-edit').hidden = false;
+    hideError();
+    setDirty(false);
+    if (typeof $('form-title').scrollIntoView === 'function') $('form-title').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function toggleFields() {
+    $('api-fields').hidden = !$('api-known').checked;
+    $('usage-fields').hidden = !$('usage-known').checked;
+    $('wage-fields').hidden = !$('wage-known').checked;
+    $('unit-label-wrap').hidden = $('usage-unit').value !== 'other';
+  }
+
+  function triggerLoadSample() {
+    if (blockIfDirty()) return;
+    var promptText = currentLang === 'en'
+      ? ('Loading 3 synthetic sample tasks will replace your current ' + state.tasks.length + ' task(s).')
+      : ('载入 3 条合成示例会替换当前 ' + state.tasks.length + ' 条任务。');
+    ask(promptText, function () {
+      var v = C.validateState(globalThis.TaskEffortSample, currentLang);
+      if (!v.ok) {
+        flash((currentLang === 'en' ? 'Sample load failed: ' : '示例载入失败：') + v.error, 'error');
+        return;
+      }
+      state = v.data;
+      currentPage = 1;
+      var persisted = save();
+      resetForm();
+      render();
+      flash(persisted ? tr('statusSampleLoaded') : tr('statusMemoryOnly'), persisted ? 'ok' : 'error');
+    });
+  }
+
+  function applyTheme(theme, persist) {
+    currentTheme = theme === 'dark' ? 'dark' : 'light';
+    if (docEl) {
+      var prevTheme = typeof docEl.getAttribute === 'function' ? docEl.getAttribute('data-theme') : null;
+      if (prevTheme !== currentTheme) {
+        toggleClass(docEl, 'theme-switching', true);
+        setAttr(docEl, 'data-theme', currentTheme);
+        if (typeof docEl.offsetHeight === 'number') void docEl.offsetHeight;
+        toggleClass(docEl, 'theme-switching', false);
+      }
+    }
+    var btn = $('theme-toggle');
+    btn.textContent = currentTheme === 'dark' ? tr('themeToLight') : tr('themeToDark');
+    setAttr(btn, 'aria-pressed', currentTheme === 'dark' ? 'true' : 'false');
+    if (persist) safeStorageSet(THEME_KEY, currentTheme);
+  }
+
+  function applyLanguage(lang, persist) {
+    currentLang = lang === 'en' ? 'en' : 'zh';
+    if (docEl) setAttr(docEl, 'lang', currentLang === 'en' ? 'en' : 'zh-CN');
+    if (typeof document.title === 'string') document.title = tr('docTitle');
+    queryAll('[data-i18n]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n');
+      if (key && I18N[currentLang][key] !== undefined) node.textContent = I18N[currentLang][key];
+    });
+    queryAll('[data-i18n-placeholder]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n-placeholder');
+      if (key && I18N[currentLang][key] !== undefined) node.setAttribute('placeholder', I18N[currentLang][key]);
+    });
+    queryAll('[data-i18n-aria-label]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n-aria-label');
+      if (key && I18N[currentLang][key] !== undefined) node.setAttribute('aria-label', I18N[currentLang][key]);
+    });
+    $('form-title').textContent = editingId ? tr('formTitleEdit') : tr('formTitleAdd');
+    $('save-task').textContent = editingId ? tr('saveEdit') : tr('saveTask');
+    $('theme-toggle').textContent = currentTheme === 'dark' ? tr('themeToLight') : tr('themeToDark');
+    $('lang-toggle').textContent = currentLang === 'en' ? '中文 / EN' : 'EN / 中文';
+    updateOfflineBadge();
+    if (lastStorageBlocked) $('permission-denied-text').textContent = tr('errPermissionDenied');
+    if (corruptRaw !== null && !$('storage-warning').hidden) {
+      var recheck = C.validateImport(corruptRaw, currentLang);
+      var reason = recheck.ok ? '' : recheck.error;
+      $('storage-warning-text').textContent = currentLang === 'en'
+        ? ('Saved browser data could not be read: ' + reason + '. Current in-memory data can still be exported.')
+        : ('浏览器中的已保存数据无法读取：' + reason + '。当前内存数据仍可导出。');
+    }
+    today();
+    render();
+    if (persist) safeStorageSet(LANG_KEY, currentLang);
+  }
+
+  // Form events (with CJK IME protection)
+  $('task-form').addEventListener('compositionstart', function () { isComposingForm = true; });
+  $('task-form').addEventListener('compositionend', function () { isComposingForm = false; });
+  $('task-form').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.isComposing || isComposingForm || e.keyCode === 229)) {
+      e.preventDefault();
+    }
+  });
+  $('task-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var raw = formValue();
+    var err = C.validateTask(raw, currentLang);
+    if (err) {
+      showError(err);
+      return;
+    }
+    var cleaned = typeof C.cleanTask === 'function' ? C.cleanTask(raw) : raw;
+    var i = state.tasks.findIndex(function (x) { return x.id === cleaned.id; });
+    if (i < 0 && state.tasks.length >= C.MAX_TASKS) {
+      showError(currentLang === 'en'
+        ? ('Task limit of ' + C.MAX_TASKS + ' reached. Export a backup and remove old tasks first.')
+        : ('任务数量已达 ' + C.MAX_TASKS + ' 条上限。请先导出备份并删除不再需要的任务。'));
+      return;
+    }
+    if (i >= 0) state.tasks[i] = cleaned;
+    else state.tasks.push(cleaned);
+    var persisted = save();
+    resetForm();
+    render();
+    flash(persisted ? tr('statusSaved') : tr('statusMemoryOnly'), persisted ? 'ok' : 'error');
+  });
+  $('task-form').addEventListener('input', function () {
+    lastClearedDraft = null;
+    $('undo-reset-btn').hidden = true;
+    setDirty(true);
+    toggleFields();
+  });
+
+  $('reset-form').addEventListener('click', function () {
+    var hadDirty = dirty;
+    resetForm({ allowUndo: hadDirty });
+    if (hadDirty) flash(tr('statusResetDone'));
+  });
+  $('undo-reset-btn').addEventListener('click', function () {
+    if (!lastClearedDraft) return;
+    var snap = lastClearedDraft;
+    lastClearedDraft = null;
+    $('undo-reset-btn').hidden = true;
+    applyFormSnapshot(snap);
+    setDirty(true);
+    flash(tr('statusUndoDone'));
+  });
+  $('discard-restored-draft').addEventListener('click', function () {
+    resetForm();
+  });
+  $('cancel-edit').addEventListener('click', function () {
+    if (dirty) {
+      var discardAction = function () { resetForm(); };
+      discardAction._allowWhileDirty = true;
+      ask(tr('confirmDiscardEdit'), discardAction);
+    } else {
+      resetForm();
+    }
+  });
+
+  // Search, filter, sort, pagination events (search input stays mounted outside #task-list!)
+  $('search-input').addEventListener('compositionstart', function () { isComposingSearch = true; });
+  $('search-input').addEventListener('compositionend', function () {
+    isComposingSearch = false;
+    searchQuery = $('search-input').value;
+    currentPage = 1;
+    renderListOnly();
+  });
+  $('search-input').addEventListener('input', function (e) {
+    if ((e && e.isComposing) || isComposingSearch) return;
+    searchQuery = $('search-input').value;
+    currentPage = 1;
+    renderListOnly();
+  });
+  $('search-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      if (e.isComposing || isComposingSearch || e.keyCode === 229) return;
+      e.preventDefault();
+      searchQuery = $('search-input').value;
+      currentPage = 1;
+      renderListOnly();
+    }
+  });
+  $('filter').addEventListener('change', function () { currentPage = 1; renderListOnly(); });
+  $('filter-type').addEventListener('change', function () { currentPage = 1; renderListOnly(); });
+  $('filter-model').addEventListener('change', function () { currentPage = 1; renderListOnly(); });
+  $('sort-by').addEventListener('change', function () { currentPage = 1; renderListOnly(); });
+  $('page-size').addEventListener('change', function () { currentPage = 1; renderListOnly(); });
+  $('reset-filters').addEventListener('click', resetAllFilters);
+  $('page-prev').addEventListener('click', function () { if (currentPage > 1) { currentPage--; renderListOnly(); } });
+  $('page-next').addEventListener('click', function () { currentPage++; renderListOnly(); });
+
+  // Confirmation & toolbar actions
+  $('confirm-yes').addEventListener('click', function () {
+    var allowDirty = pendingAction && pendingAction._allowWhileDirty === true;
+    if (!allowDirty && blockIfDirty()) return;
+    var f = pendingAction;
+    closeAsk();
+    if (f) f();
+  });
+  $('confirm-no').addEventListener('click', closeAsk);
+  $('cancel-loading').addEventListener('click', function () {
+    if (typeof loadingCancelFn === 'function') loadingCancelFn();
+  });
+
+  $('load-sample').addEventListener('click', triggerLoadSample);
+  $('clear-all').addEventListener('click', function () {
+    if (blockIfDirty()) return;
+    var msg = currentLang === 'en'
+      ? ('Clear all ' + state.tasks.length + ' task(s)? Export a JSON backup first if needed.')
+      : ('清空全部 ' + state.tasks.length + ' 条任务？请先导出 JSON 备份。');
+    ask(msg, function () {
+      state = C.emptyState();
+      currentPage = 1;
+      var persisted = save();
+      resetForm();
+      render();
+      flash(persisted ? tr('statusCleared') : tr('statusMemoryOnly'), persisted ? 'ok' : 'error');
+    });
+  });
+
+  $('export-json').addEventListener('click', function () {
+    if (blockIfDirty()) return;
+    download('ai-task-effort-ledger.json', JSON.stringify(state, null, 2), 'application/json');
+  });
+  $('export-csv').addEventListener('click', function () {
+    if (blockIfDirty()) return;
+    download('ai-task-effort-ledger.csv', C.exportCsv(state, currentLang), 'text/csv;charset=utf-8');
+  });
+  $('export-md').addEventListener('click', function () {
+    if (blockIfDirty()) return;
+    download('ai-task-effort-report.md', C.exportMarkdown(state, currentLang), 'text/markdown;charset=utf-8');
+  });
+  $('export-corrupt').addEventListener('click', function () {
+    if (corruptRaw !== null) download('ai-task-effort-ledger-corrupt-raw.txt', corruptRaw, 'text/plain;charset=utf-8');
+  });
+  $('export-recovery').addEventListener('click', function () {
+    download('ai-task-effort-ledger-recovery.json', JSON.stringify(recoveryState(), null, 2), 'application/json');
+  });
+  $('export-permission-recovery').addEventListener('click', function () {
+    download('ai-task-effort-ledger-recovery.json', JSON.stringify(recoveryState(), null, 2), 'application/json');
+  });
+
+  // Import flow with <= 10MB cap, race guard, and loading/cancel support
+  $('pick-import').addEventListener('click', function () {
+    if (blockIfDirty()) return;
+    $('import-file').click();
+  });
+  $('import-file').addEventListener('change', function () {
+    var file = this.files[0];
+    this.value = '';
+    if (!file) return;
+    cancelImport();
+    if (blockIfDirty()) return;
+    if (typeof file.size === 'number' && file.size > C.MAX_IMPORT_BYTES) {
+      flash(tr('errImportTooLarge'), 'error');
+      return;
+    }
+    var sequence = importSequence;
+    var r = new FileReader();
+    activeReader = r;
+    setLoading(true, tr('loadingImport'), function () {
+      if (sequence === importSequence) {
+        cancelImport();
+        flash(tr('statusImportCancelled'));
+      }
+    });
+    r.onload = function () {
+      if (sequence !== importSequence) return;
+      activeReader = null;
+      setLoading(false);
+      var v = C.validateImport(String(r.result), currentLang);
+      if (!v.ok) {
+        flash((currentLang === 'en' ? 'Import failed: ' : '导入失败：') + v.error, 'error');
+        return;
+      }
+      pendingImport = v.data;
+      $('import-preview').textContent = currentLang === 'en'
+        ? ('Backup contains ' + v.data.tasks.length + ' task(s) (' + (v.data.synthetic ? 'includes synthetic samples' : 'all personal records') + '). Confirming replaces your current ' + state.tasks.length + ' task(s).')
+        : ('备份包含 ' + v.data.tasks.length + ' 条任务，' + (v.data.synthetic ? '其中含合成示例' : '全部为本人记录') + '。确认后会替换当前 ' + state.tasks.length + ' 条任务。');
+      openDialog('import-panel', 'import-confirm');
+    };
+    r.onerror = r.onabort = function () {
+      if (sequence === importSequence) {
+        activeReader = null;
+        cancelImport();
+        flash(tr('errImportRead'), 'error');
+      }
+    };
+    r.readAsText(file);
+  });
+  $('import-confirm').addEventListener('click', function () {
+    if (!pendingImport || blockIfDirty()) return;
+    state = pendingImport;
+    currentPage = 1;
+    cancelImport();
+    var persisted = save();
+    resetForm();
+    render();
+    flash(persisted ? tr('statusImported') : tr('statusMemoryOnly'), persisted ? 'ok' : 'error');
+  });
+  $('import-cancel').addEventListener('click', cancelImport);
+
+  // Language & Theme toggles
+  $('lang-toggle').addEventListener('click', function () {
+    applyLanguage(currentLang === 'en' ? 'zh' : 'en', true);
+  });
+  $('theme-toggle').addEventListener('click', function () {
+    applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true);
+  });
+
+  // Global keyboard & lifecycle listeners (Escape dialogs, Tab trap, offline, beforeunload)
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('keydown', function (e) {
+      var confirmOpen = !$('confirm-panel').hidden;
+      var importOpen = !$('import-panel').hidden;
+      if (!confirmOpen && !importOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (confirmOpen) closeAsk();
+        else if (importOpen) cancelImport();
+        return;
+      }
+      if (e.key === 'Tab') {
+        var activePanel = confirmOpen ? $('confirm-panel') : $('import-panel');
+        var focusables = typeof activePanel.querySelectorAll === 'function'
+          ? Array.from(activePanel.querySelectorAll('button:not([disabled]):not([hidden])'))
+          : [];
+        if (focusables.length >= 2) {
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    });
+  }
+
+  if (win && typeof win.addEventListener === 'function') {
+    win.addEventListener('online', updateOfflineBadge);
+    win.addEventListener('offline', updateOfflineBadge);
+    win.addEventListener('beforeunload', function (e) {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
+
+  // Initialization
+  (function init() {
+    var qLang = new URLSearchParams(location.search).get('lang');
+    var savedLang = qLang === 'en' || qLang === 'zh' ? qLang : safeStorageGet(LANG_KEY);
+    if (savedLang === 'en' || savedLang === 'zh') currentLang = savedLang;
+    var savedTheme = safeStorageGet(THEME_KEY);
+    applyTheme(savedTheme === 'dark' ? 'dark' : 'light', false);
+    load();
+    resetForm({ skipDraftClear: true });
+    restoreDraftIfAny();
+    applyLanguage(currentLang, false);
+  })();
+})();
+</script>
+</body>
+</html>

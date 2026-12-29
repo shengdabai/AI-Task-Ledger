@@ -1,93 +1,86 @@
-# AI 单任务投入账本
+# AI Task Ledger · AI 单任务投入账本
 
-一次 AI 任务到底用了多少人工时间？有多少是返工？这个离线账本让你把时间、费用、额度观察和验收结果记在一起，不登录，也不连接账单 API。
+**A 100% offline, zero-network browser ledger for measuring real AI task effort, rework minutes, multi-currency API spend, subscription quota windows, and verifiable acceptance outcomes.**
 
-[快速开始](#快速开始) · [统计口径](#统计口径) · [数据与导出](#数据与导出) · [目录结构](#目录结构) · [开发与验证](#开发与验证) · [许可](#许可)
+一次 AI 任务到底花了多少人工时间、多少返工、多少 API 费用？这个零联网本机账本让你按严格统计口径记录每项任务，支持 **EN / 中文** 即时切换、深浅色编辑主题、300+ 条大列表检索分页与防注入 JSON / CSV / Markdown 导出。
 
-## 快速开始
+[Quick Start / 快速开始](#quick-start--快速开始) · [Accounting Rules / 统计口径](#accounting-rules--统计口径) · [Offline Reliability / 离线与 10 态可靠性](#offline-reliability--离线与-10-态可靠性) · [Development & CI / 开发与验证](#development--ci--开发与验证) · [Pro Companion Kit](#pro-companion-kit) · [License](#license)
 
-1. 从 GitHub 的 **Code → Download ZIP** 下载并解压，用浏览器打开目录中的 `index.html`。也可以单独下载并打开 [单文件入口.html](单文件入口.html)。
-2. 记录一条刚完成的任务。例如，整理资料花了 20 分钟，修订和复验花了 10 分钟，请分别填写工作和返工时间。
-3. 不知道 API 花费就记为未知，不要填 `0`。保存验收结果后，导出 JSON 留一份备份。
+## Quick Start / 快速开始
 
-建议在空账本里载入示例。载入示例会在确认后替换整个账本；如果已有记录，先导出 JSON。示例不计入个人总览。
+1. Download or clone the repository and open [`index.html`](index.html), or download the single-file offline bundle [`standalone.html`](standalone.html) (synced with legacy [`单文件入口.html`](单文件入口.html)).
+2. Switch between **EN / 中文** and **Light / Dark** theme anytime in the header — zero reload, zero external network requests.
+3. Log a completed AI task with separate **Work Minutes** and **Rework Minutes** plus observable acceptance criteria. Leave API cost unchecked if unbilled/unknown (never enter `0`).
+4. Export a **JSON** full backup (or formula-safe **CSV** / sanitized **Markdown** report) whenever migrating browsers or moving local files.
 
-浏览器可能为两个本地入口分配不同的存储。更换入口或移动文件前，从原入口导出 JSON，再从新入口导入。需要复现特定日期时，在 `index.html` 地址后加 `?today=2026-10-29`。
+Pin a reproducible reference date in the URL if needed: `index.html?today=2026-10-29&lang=en`.
 
-## 统计口径
+## Accounting Rules / 统计口径
 
-- 工作分钟是第一次完成任务的人工时间；返工分钟是修复、重做和复验，不应重复计入工作分钟。
-- API 费用可明确选择未知。未知值不进入金额合计，也不显示为 0。
-- 已知 API 费用和人工成本按币种分别合计。账本不换汇。
-- 订阅额度只记录页面观察值。百分点、token、请求数、额度点数和金额互不换算。窗口重置或不可比时不计算差值。
-- 人工成本只在使用者填写时薪后估算。
-- 同类任务只显示验收通过样本的总耗时中位数、全部样本数和通过样本数。这是描述性记录，没有“未使用 AI 的同类基线”时不能解释为因果节省。
+- **Work vs. Rework**: Work minutes cover initial execution; rework minutes cover fixes, redos, and re-verification only (never double-counted).
+- **Unknown != Zero**: Unknown API costs are stored as `null` and tracked with an explicit unknown count rather than silently zeroed.
+- **Multi-Currency Separation**: Default currency is `USD` (editable with `USD` / `CNY` / `EUR` / `GBP` presets or any 3-letter ISO code). Totals remain strictly separated by currency with zero automatic FX conversion.
+- **Subscription Quota Isolation**: Percentage points, tokens, requests, credits, and minutes are never converted into currency. Deltas are rounded cleanly (`62.3 -> 57.1` displays `-5.2`) and omitted whenever a window is reset or incomparable.
+- **Descriptive Peer Median**: Peer task groups report total count, passed count, and median total minutes of `passed` personal records only. Synthetic samples are always labeled per record and excluded from personal KPIs.
 
-## 数据与导出
+## Offline Reliability / 离线与 10 态可靠性
 
-数据保存在浏览器 `localStorage` 的 `taskEffortLedger.v1`。提供 JSON 完整备份、CSV 任务明细和 Markdown 报告。JSON 导入先整份校验，再显示数量和示例身份，最后由使用者确认替换。
+- **Zero-Network Local Engine**: Works completely offline with live `navigator.onLine` status awareness and zero third-party CDNs, fonts, or telemetry.
+- **Full 10-State Coverage**: First-run empty CTA card, loading & cancellable file read indicator, populated KPI + list view, partial-field badges, alert error handling preserving typed drafts, disabled-action hints, offline pill, dedicated storage `SecurityError` permission-denied recovery banner (distinct from `QuotaExceededError` / corrupt JSON recovery), 300+ task search/filter/sort/pagination without losing input focus or breaking CJK IME composition, and interrupted-session draft auto-save/restore (`sessionStorage` + `beforeunload` + undoable reset + guarded cancel-edit).
+- **Data Integrity & Export Safety**:
+  - Trimmed canonical task normalization (`cleanTask`) so `"HTML"` and `"HTML "` never split summary groups.
+  - Collision-free task IDs (`crypto.randomUUID()` with counter fallback).
+  - Storage persistence verified before confirming success; deleting an edited task resets form cleanly.
+  - Strict `<= 10 MB` JSON import file-size cap enforced before reading.
+  - CSV formula-injection neutralization (`=`, `+`, `-`, `@`, `|`, leading whitespace/control chars, `\t`, `\r`) and Markdown HTML/link/`javascript:` sanitization.
 
-载入示例后，每条示例会持续标记为“合成示例”并进入导出。新增本人记录不会改变其余示例的身份；编辑示例也保留其原始身份。总览指标只统计本人记录。
+## Directory Structure / 目录结构
 
-## 项目状态
-
-这是供个人试用的原型。示例只用于演示流程，不是实际使用或付费验证。
-
-## 已知限制
-
-- 时间、时薪、费用和验收结果都由使用者手工填写。
-- 不自动读取模型用量和账单；浏览器清除站点数据会删除记录，因此需要定期导出 JSON。
-- 不计算统计显著性，也不评价模型优劣。
-- “其他”额度单位由使用者自行定义，仍只用于观察。
-
-## 目录结构
-
-| 路径 | 用途 |
+| Path | Purpose |
 | --- | --- |
-| [`index.html`](index.html) | 多文件版浏览器入口（加载 `styles.css`、`core.js`、`sample-data.js`、`app.js`） |
-| [`单文件入口.html`](单文件入口.html) | 可独立下载打开的单文件离线入口 |
-| [`app.js`](app.js) | 表单录入、筛选视图、导入导出交互与 `localStorage` 管理 |
-| [`core.js`](core.js) | 记录校验、币种分计、中位数统计与 JSON/CSV/Markdown 导出逻辑 |
-| [`sample-data.js`](sample-data.js) | 合成示例数据与身份标记 |
-| [`styles.css`](styles.css) | 响应式页面样式（桌面 / 平板 / 手机） |
-| [`package.json`](package.json) | 校验与测试脚本（`check`、`test`、`test:ui`） |
-| [`tests/`](tests/) | 核心与界面测试（`core.test.cjs`、`app.test.cjs`、`bundle.test.cjs`、`ui-test.cjs` 及导入样例） |
-| [`screenshots/`](screenshots/) | 1440 / 768 / 390 视口参考截图 |
-| [`SPEC.md`](SPEC.md)、[`HANDOFF.md`](HANDOFF.md) | 规格说明与交接记录 |
+| [`index.html`](index.html) | Multi-file browser entry (`styles.css`, `core.js`, `sample-data.js`, `app.js`) with SEO & JSON-LD metadata |
+| [`standalone.html`](standalone.html) | Deterministic single-file offline bundle |
+| [`单文件入口.html`](单文件入口.html) | Byte-identical legacy single-file offline entry (kept in sync by `npm run build`) |
+| [`scripts/build-standalone.mjs`](scripts/build-standalone.mjs) | Deterministic in-repo bundler compiling source assets into both single-file bundles |
+| [`core.js`](core.js) | Pure validation, `cleanTask`, collision-free IDs, per-currency summaries, median, and safe CSV/Markdown exporters |
+| [`app.js`](app.js) | Bilingual EN/ZH UI, theme switcher, 10-state lifecycle, CJK IME guards, pagination/search, and resilient storage recovery |
+| [`sample-data.js`](sample-data.js) | Synthetic sample dataset demonstrating multi-currency separation, unknown cost, and exact decimal quota deltas |
+| [`styles.css`](styles.css) | Editorial light/dark design tokens, WCAG focus/dialog styling, responsive `1440px` / `768px` / `390px` / `320px` layouts |
+| [`tests/`](tests/) | Unit (`core.test.cjs`, `app.test.cjs`, `bundle.test.cjs`) and Playwright multi-viewport E2E (`ui-test.cjs`) tests |
+| [`llms.txt`](llms.txt), [`robots.txt`](robots.txt), [`sitemap.xml`](sitemap.xml) | Machine-readable GEO & search indexing assets |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Automated build parity, syntax, unit, and Playwright UI verification |
 
-## 开发与验证
+## Development & CI / 开发与验证
 
-### 安装、本地预览与测试命令
-
-离线使用无需构建；开发或运行自动化测试需要 Node.js（推荐 Node.js 20+）：
+Offline usage requires no build step. For development and automated verification (Node.js 20+):
 
 ```bash
 git clone https://github.com/shengdabai/AI-Task-Ledger.git
 cd AI-Task-Ledger
 
-# 可选：启动本机静态预览（也可直接用浏览器打开 index.html）
-python3 -m http.server 8000
+# Rebuild deterministic single-file bundles (standalone.html & 单文件入口.html)
+npm run build
 
-# 语法检查与核心/单文件打包测试（无需安装浏览器）
+# Syntax checks & unit + bundle parity tests (no browser required)
 npm run check
 npm test
 
-# 安装依赖与浏览器后运行 Playwright 界面测试
+# Install Playwright and run multi-viewport E2E tests (1440px, 390px, 320px)
 npm ci
 npx playwright install chromium-headless-shell
 npm run test:ui
+node tests/ui-test.cjs standalone.html
 ```
 
-- [app.js](app.js) 负责表单、筛选和浏览器存储交互；[core.js](core.js) 负责记录校验、计算和导出。
-- [核心测试](tests/core.test.cjs) 不依赖浏览器；[界面测试](tests/ui-test.cjs) 需要 Playwright。
+## Pro Companion Kit
 
-以下是 2026-10-29 的历史验收记录。
+The offline core ledger is **100% free, open-source (MIT), and local-only forever** with zero feature paywalls or nags.
 
-- `node --check core.js && node --check app.js && node --check sample-data.js`
-- `node --test tests/core.test.cjs`：22/22 通过。
-- 浏览器测试先运行 `npm ci --registry=https://registry.npmjs.org` 和 `npx --registry=https://registry.npmjs.org playwright install chromium-headless-shell`，再运行 `node tests/ui-test.cjs`（单文件入口用 `node tests/ui-test.cjs 单文件入口.html`）。原验收覆盖混合示例身份、录入、XSS 文本、刷新持久化、筛选、非法导入原子拒绝、合法导入预览确认、存储失败后的内存与有效草稿备份、损坏原始存储的归档或精确下载。
-- 三视口：1440、768、390 像素均无横向溢出；可见按钮最小高度 44 像素。
+If you want ready-to-use multi-month baseline benchmark sheets, team acceptance QA checklists, and prompt-rework audit playbooks as a one-time pure-digital download (no subscription):
 
-## 许可
+- **AI Task Ledger Pro Companion Kit ($19 one-time)**: [zturnsgo.com/pricing?pack=ai-task-ledger-pro](https://zturnsgo.com/pricing?pack=ai-task-ledger-pro&utm_source=ai-task-ledger)
 
-本项目采用 [MIT License](LICENSE) 开源许可。
+## Contact & License
+
+- Built by [Z-Turns](https://zturnsgo.com) · Contact: `tony@zturnsgo.com`
+- Licensed under the [MIT License](LICENSE).
