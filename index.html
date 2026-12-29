@@ -1,86 +1,398 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>AI 单任务投入账本</title>
+  <title>AI 单任务投入账本 · AI Task Ledger (Offline Effort, Cost &amp; Quota Tracker)</title>
+  <meta name="description" content="100% offline, zero-network browser ledger to log AI task work minutes, rework, multi-currency API costs, subscription quota windows, and verifiable acceptance outcomes without fake conversion.">
+  <meta name="theme-color" content="#0b525b">
+  <link rel="canonical" href="https://shengdabai.github.io/AI-Task-Ledger/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b525b'/%3E%3Cpath d='M18 18h28v6H18zm0 12h20v6H18zm0 12h28v6H18z' fill='%23f4f8f7'/%3E%3Ccircle cx='44' cy='33' r='4' fill='%235eead4'/%3E%3C/svg%3E">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AI Task Ledger">
+  <meta property="og:title" content="AI Task Ledger — Offline AI Task Effort, Cost &amp; Quota Ledger">
+  <meta property="og:description" content="Track human minutes, rework, multi-currency API spend, and subscription quota deltas locally with zero telemetry and strict JSON/CSV/Markdown exports.">
+  <meta property="og:url" content="https://shengdabai.github.io/AI-Task-Ledger/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="AI Task Ledger — Offline AI Effort &amp; Cost Tracker">
+  <meta name="twitter:description" content="Zero-network browser ledger for real AI task effort, rework, multi-currency API costs, and verifiable outcomes.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AI Task Ledger",
+    "alternateName": "AI 单任务投入账本",
+    "url": "https://shengdabai.github.io/AI-Task-Ledger/",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Web Browser (Offline Local)",
+    "softwareVersion": "2.0.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "description": "100% offline browser ledger for recording AI task work minutes, rework minutes, multi-currency API costs, optional hourly wage estimates, and subscription quota observations.",
+    "author": {
+      "@type": "Organization",
+      "name": "Z-Turns",
+      "url": "https://zturnsgo.com",
+      "email": "tony@zturnsgo.com"
+    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "AI Task Ledger Offline Core",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock"
+      },
+      {
+        "@type": "Offer",
+        "name": "AI Task Ledger Pro Pure-Digital Companion Kit",
+        "price": "19",
+        "priceCurrency": "USD",
+        "url": "https://zturnsgo.com/pricing?pack=ai-task-ledger-pro&utm_source=ai-task-ledger",
+        "availability": "https://schema.org/InStock"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does AI Task Ledger send my task logs or API spend to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. AI Task Ledger runs 100% locally in your browser with zero external requests, zero accounts, and zero telemetry. Data stays in browser storage and exports cleanly to JSON, CSV, or Markdown."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why are unknown API costs tracked separately instead of defaulting to zero?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Treating unbilled or unknown API costs as 0 understates true spend. The ledger stores unknown costs as null and reports an explicit unknown count alongside known per-currency totals."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the ledger convert subscription quota points into USD or tokens?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Percentage points, requests, tokens, credits, and currency amounts are distinct units. Quota deltas are recorded only within comparable, non-reset windows and are never converted into money."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use AI Task Ledger offline as a single HTML file?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Both standalone.html and the synced legacy single-file entry embed all CSS and JavaScript deterministically from source, working fully offline without a build step or internet connection."
+        }
+      }
+    ]
+  }
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content" data-i18n="skipToMain">跳到主要内容</a>
+
 <header class="hero">
-  <div><p class="kicker">本机记录 · 不联网</p><h1>AI 单任务投入账本</h1><p>把人工时间、返工、API 费用和订阅额度分开记录。第一步：新增一个已做过的任务，写清可观察的验收条件。</p></div>
-  <div class="toolbar" role="group" aria-label="数据操作">
-    <button id="load-sample" type="button">载入合成示例</button><button id="export-json" type="button">导出 JSON 备份</button>
-    <button id="pick-import" type="button">导入 JSON 备份</button><input id="import-file" class="visually-hidden" type="file" accept="application/json,.json" tabindex="-1">
-    <button id="clear-all" class="danger" type="button">清空全部任务</button>
+  <div class="hero-top">
+    <div class="hero-brand">
+      <div class="hero-badges">
+        <p class="kicker" data-i18n="kicker">本机记录 · 不联网</p>
+        <span id="offline-badge" class="status-pill" role="status" aria-live="polite">本机离线架构 · 零网络请求</span>
+      </div>
+      <h1 data-i18n="appTitle">AI 单任务投入账本</h1>
+      <p class="hero-lead" data-i18n="heroLead">把人工时间、返工、API 费用和订阅额度分开记录。第一步：新增一个已做过的任务，写清可观察的验收条件。</p>
+    </div>
+    <div class="hero-controls">
+      <div class="utility-bar" role="group" aria-label="界面设置">
+        <button id="lang-toggle" class="util-btn" type="button" aria-label="切换中英文界面">EN / 中文</button>
+        <button id="theme-toggle" class="util-btn" type="button" aria-pressed="false" data-i18n="themeToDark">深色模式</button>
+      </div>
+      <div class="toolbar" role="group" aria-label="数据操作">
+        <button id="load-sample" type="button" data-i18n="loadSample">载入合成示例</button>
+        <button id="export-json" type="button" aria-describedby="toolbar-disabled-hint" data-i18n="exportJson">导出 JSON 备份</button>
+        <button id="pick-import" type="button" data-i18n="importJson">导入 JSON 备份</button>
+        <input id="import-file" class="visually-hidden" type="file" accept="application/json,.json" tabindex="-1">
+        <button id="clear-all" class="danger" type="button" aria-describedby="toolbar-disabled-hint" data-i18n="clearAll">清空全部任务</button>
+      </div>
+      <p id="toolbar-disabled-hint" class="hero-hint" hidden></p>
+    </div>
   </div>
 </header>
-<main>
+
+<main id="main-content" tabindex="-1">
+  <div id="loading-indicator" class="banner loading-banner" role="status" aria-live="polite" aria-busy="true" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="loading-text" data-i18n="loadingDefault">处理中，请稍候…</span>
+    <button id="cancel-loading" class="btn-inline" type="button" hidden data-i18n="cancelOperation">取消操作</button>
+  </div>
+
   <p id="today-banner" class="banner" hidden></p>
-  <p id="sample-banner" class="banner warning" hidden>账本中含合成示例。每条任务会单独标记身份，导出文件会保留该标记。</p>
-  <div id="storage-warning" class="banner danger" hidden><p id="storage-warning-text"></p><div class="actions"><button id="export-corrupt" class="danger" type="button" hidden>下载损坏的原始存储文本</button><button id="export-recovery" class="danger" type="button">导出当前内存与有效草稿 JSON 备份</button></div></div>
-  <p id="status" class="banner" role="status" hidden></p>
-  <section id="confirm-panel" class="panel confirm" role="alertdialog" aria-labelledby="confirm-text" hidden>
-    <p id="confirm-text"></p><div class="actions"><button id="confirm-yes" class="danger" type="button">确认</button><button id="confirm-no" type="button">取消</button></div>
+  <p id="sample-banner" class="banner warning" hidden data-i18n="sampleBanner">账本中含合成示例。每条任务会单独标记身份，导出文件会保留该标记。</p>
+
+  <div id="permission-denied-banner" class="banner danger" role="alert" hidden>
+    <p id="permission-denied-text"></p>
+    <div class="actions">
+      <button id="export-permission-recovery" class="danger" type="button" data-i18n="exportRecovery">导出当前内存与有效草稿 JSON 备份</button>
+    </div>
+  </div>
+
+  <div id="storage-warning" class="banner danger" role="alert" hidden>
+    <p id="storage-warning-text"></p>
+    <div class="actions">
+      <button id="export-corrupt" class="danger" type="button" hidden data-i18n="exportCorrupt">下载损坏的原始存储文本</button>
+      <button id="export-recovery" class="danger" type="button" data-i18n="exportRecovery">导出当前内存与有效草稿 JSON 备份</button>
+    </div>
+  </div>
+
+  <div id="draft-restored-banner" class="banner warning" role="status" aria-live="polite" hidden>
+    <p id="draft-restored-text" data-i18n="draftRestored">检测到上次未提交的表单草稿（部分完成），已自动恢复。</p>
+    <div class="actions">
+      <button id="discard-restored-draft" type="button" data-i18n="discardDraft">丢弃草稿</button>
+    </div>
+  </div>
+
+  <div id="status-wrap" class="status-row">
+    <p id="status" class="banner" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+    <button id="undo-reset-btn" class="btn-inline" type="button" hidden data-i18n="undoReset">撤销刚才的表单重置</button>
+  </div>
+
+  <section id="confirm-panel" class="panel confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text" hidden>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button id="confirm-yes" class="danger" type="button" data-i18n="confirmYes">确认</button>
+      <button id="confirm-no" type="button" data-i18n="confirmNo">取消</button>
+    </div>
   </section>
-  <section id="import-panel" class="panel" hidden>
-    <h2>确认导入 JSON 备份</h2><p id="import-preview"></p><div class="actions"><button id="import-confirm" type="button">确认替换当前数据</button><button id="import-cancel" type="button">取消导入</button></div>
+
+  <section id="import-panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="import-heading" hidden>
+    <h2 id="import-heading" data-i18n="importHeading">确认导入 JSON 备份</h2>
+    <p id="import-preview"></p>
+    <div class="actions">
+      <button id="import-confirm" type="button" data-i18n="importConfirm">确认替换当前数据</button>
+      <button id="import-cancel" type="button" data-i18n="importCancel">取消导入</button>
+    </div>
   </section>
 
   <section class="stats" aria-label="账本总览">
-    <article><span>本人 / 全部任务</span><strong id="stat-tasks">0 / 0</strong><small>合成示例不进入指标</small></article>
-    <article><span>本人记录验收通过</span><strong id="stat-passed">0</strong><small>结果为“通过”</small></article>
-    <article><span>本人记录 API 费用未知</span><strong id="stat-unknown">0</strong><small>未知不会按 0 计算</small></article>
-    <article><span>本人记录总分钟</span><strong id="stat-minutes">0</strong><small>工作 + 返工</small></article>
+    <article>
+      <span data-i18n="statTasksLabel">本人 / 全部任务</span>
+      <strong id="stat-tasks">0 / 0</strong>
+      <small data-i18n="statTasksHint">合成示例不进入指标</small>
+    </article>
+    <article>
+      <span data-i18n="statPassedLabel">本人记录验收通过</span>
+      <strong id="stat-passed">0</strong>
+      <small data-i18n="statPassedHint">结果为“通过”</small>
+    </article>
+    <article>
+      <span data-i18n="statUnknownLabel">本人记录 API 费用未知</span>
+      <strong id="stat-unknown">0</strong>
+      <small data-i18n="statUnknownHint">未知不会按 0 计算</small>
+    </article>
+    <article>
+      <span data-i18n="statMinutesLabel">本人记录总分钟</span>
+      <strong id="stat-minutes">0</strong>
+      <small data-i18n="statMinutesHint">工作 + 返工</small>
+    </article>
   </section>
 
-  <section class="panel">
-    <div class="section-head"><div><h2 id="form-title">新增任务</h2><p>返工分钟只填修复、重做和复验，不要重复计入工作分钟。</p></div><button id="reset-form" type="button">重置表单</button></div>
+  <section class="panel" aria-labelledby="form-title">
+    <div class="section-head">
+      <div>
+        <h2 id="form-title" data-i18n="formTitleAdd">新增任务</h2>
+        <p data-i18n="formSubtitle">返工分钟只填修复、重做和复验，不要重复计入工作分钟。</p>
+      </div>
+      <button id="reset-form" type="button" data-i18n="resetForm">重置表单</button>
+    </div>
+    <datalist id="currency-list">
+      <option value="USD"></option>
+      <option value="CNY"></option>
+      <option value="EUR"></option>
+      <option value="GBP"></option>
+    </datalist>
     <form id="task-form" novalidate autocomplete="off">
       <div class="form-grid">
-        <label>任务名<input id="name" maxlength="200" required></label>
-        <label>任务类型<input id="type" maxlength="120" required placeholder="例如：HTML 交付"></label>
-        <label>日期<input id="date" type="date" required></label>
-        <label>使用的模型<input id="model" maxlength="120" required></label>
-        <label class="wide">可观察的验收条件<textarea id="acceptance" maxlength="1000" rows="2" required></textarea></label>
-        <label>结果<select id="outcome"><option value="pending">待验收</option><option value="passed">通过</option><option value="failed">未通过</option></select></label>
-        <label>工作分钟<input id="work-minutes" type="number" min="0" max="1000000" step="1" value="0" required></label>
-        <label>返工分钟<input id="rework-minutes" type="number" min="0" max="1000000" step="1" value="0" required></label>
+        <label><span data-i18n="fieldName">任务名</span><input id="name" maxlength="200" required></label>
+        <label><span data-i18n="fieldType">任务类型</span><input id="type" maxlength="120" required placeholder="例如：HTML 交付" data-i18n-placeholder="placeholderType"></label>
+        <label><span data-i18n="fieldDate">日期</span><input id="date" type="date" required></label>
+        <label><span data-i18n="fieldModel">使用的模型</span><input id="model" maxlength="120" required></label>
+        <label class="wide"><span data-i18n="fieldAcceptance">可观察的验收条件</span><textarea id="acceptance" maxlength="1000" rows="2" required></textarea></label>
+        <label><span data-i18n="fieldOutcome">结果</span>
+          <select id="outcome">
+            <option value="pending" data-i18n="outcomePending">待验收</option>
+            <option value="passed" data-i18n="outcomePassed">通过</option>
+            <option value="failed" data-i18n="outcomeFailed">未通过</option>
+          </select>
+        </label>
+        <label><span data-i18n="fieldWorkMinutes">工作分钟</span><input id="work-minutes" type="number" min="0" max="1000000" step="1" value="0" required></label>
+        <label><span data-i18n="fieldReworkMinutes">返工分钟</span><input id="rework-minutes" type="number" min="0" max="1000000" step="1" value="0" required></label>
       </div>
-      <fieldset><legend>API 费用</legend><p class="hint">没有账单或无法确认时选“未知”。未知不会被计为 0。</p>
-        <label class="check"><input id="api-known" type="checkbox">我知道这项任务的 API 费用</label>
-        <div id="api-fields" class="form-grid" hidden><label>费用金额<input id="api-amount" inputmode="decimal" placeholder="0.00"></label><label>币种<input id="api-currency" maxlength="3" value="USD"></label></div>
-      </fieldset>
-      <fieldset><legend>订阅额度观察</legend><p class="hint">只记录页面显示的前后值。百分点、token、请求数和金额不是同一种单位，账本不会自动换算。</p>
-        <label class="check"><input id="usage-known" type="checkbox">我记录了同一额度窗口的前后值</label>
-        <div id="usage-fields" class="form-grid" hidden>
-          <label>单位<select id="usage-unit"><option value="percentage_points">百分点</option><option value="tokens">token</option><option value="requests">请求数</option><option value="credits">额度点数</option><option value="minutes">分钟</option><option value="other">其他</option></select></label>
-          <label id="unit-label-wrap" hidden>自定义单位<input id="unit-label" maxlength="80"></label>
-          <label>观察前<input id="usage-before" inputmode="decimal"></label><label>观察后<input id="usage-after" inputmode="decimal"></label>
-          <label class="wide">额度窗口<input id="window-label" maxlength="200" placeholder="例如：2026-10-29 当日窗口"></label>
-          <label class="check"><input id="usage-comparable" type="checkbox" checked>前后值来自可比较的同一窗口</label>
-          <label class="check"><input id="usage-reset" type="checkbox">观察期间窗口发生重置</label>
+      <fieldset>
+        <legend data-i18n="legendApi">API 费用</legend>
+        <p class="hint" data-i18n="hintApi">没有账单或无法确认时选“未知”。未知不会被计为 0。</p>
+        <label class="check"><input id="api-known" type="checkbox"><span data-i18n="checkApiKnown">我知道这项任务的 API 费用</span></label>
+        <div id="api-fields" class="form-grid" hidden>
+          <label><span data-i18n="fieldApiAmount">费用金额</span><input id="api-amount" inputmode="decimal" placeholder="0.00"></label>
+          <label><span data-i18n="fieldCurrency">币种</span><input id="api-currency" list="currency-list" maxlength="3" value="USD"></label>
         </div>
       </fieldset>
-      <fieldset><legend>人工成本估算（可选）</legend><p class="hint">时薪必须由你明确填写。账本只计算同币种金额，不自动换汇。</p>
-        <label class="check"><input id="wage-known" type="checkbox">使用人工时薪估算</label>
-        <div id="wage-fields" class="form-grid" hidden><label>时薪金额<input id="wage-amount" inputmode="decimal"></label><label>币种<input id="wage-currency" maxlength="3" value="CNY"></label></div>
+      <fieldset>
+        <legend data-i18n="legendUsage">订阅额度观察</legend>
+        <p class="hint" data-i18n="hintUsage">只记录页面显示的前后值。百分点、token、请求数和金额不是同一种单位，账本不会自动换算。</p>
+        <label class="check"><input id="usage-known" type="checkbox"><span data-i18n="checkUsageKnown">我记录了同一额度窗口的前后值</span></label>
+        <div id="usage-fields" class="form-grid" hidden>
+          <label><span data-i18n="fieldUsageUnit">单位</span>
+            <select id="usage-unit">
+              <option value="percentage_points" data-i18n="unitPct">百分点</option>
+              <option value="tokens" data-i18n="unitTokens">token</option>
+              <option value="requests" data-i18n="unitRequests">请求数</option>
+              <option value="credits" data-i18n="unitCredits">额度点数</option>
+              <option value="minutes" data-i18n="unitMinutes">分钟</option>
+              <option value="other" data-i18n="unitOther">其他</option>
+            </select>
+          </label>
+          <label id="unit-label-wrap" hidden><span data-i18n="fieldUnitLabel">自定义单位</span><input id="unit-label" maxlength="80"></label>
+          <label><span data-i18n="fieldUsageBefore">观察前</span><input id="usage-before" inputmode="decimal"></label>
+          <label><span data-i18n="fieldUsageAfter">观察后</span><input id="usage-after" inputmode="decimal"></label>
+          <label class="wide"><span data-i18n="fieldWindowLabel">额度窗口</span><input id="window-label" maxlength="200" placeholder="例如：2026-10-29 当日窗口" data-i18n-placeholder="placeholderWindow"></label>
+          <label class="check"><input id="usage-comparable" type="checkbox" checked><span data-i18n="checkComparable">前后值来自可比较的同一窗口</span></label>
+          <label class="check"><input id="usage-reset" type="checkbox"><span data-i18n="checkReset">观察期间窗口发生重置</span></label>
+        </div>
       </fieldset>
-      <label>备注<textarea id="notes" maxlength="1000" rows="2"></textarea></label>
+      <fieldset>
+        <legend data-i18n="legendWage">人工成本估算（可选）</legend>
+        <p class="hint" data-i18n="hintWage">时薪必须由你明确填写。账本只计算同币种金额，不自动换汇。</p>
+        <label class="check"><input id="wage-known" type="checkbox"><span data-i18n="checkWageKnown">使用人工时薪估算</span></label>
+        <div id="wage-fields" class="form-grid" hidden>
+          <label><span data-i18n="fieldWageAmount">时薪金额</span><input id="wage-amount" inputmode="decimal" placeholder="85.00"></label>
+          <label><span data-i18n="fieldCurrency">币种</span><input id="wage-currency" list="currency-list" maxlength="3" value="USD"></label>
+        </div>
+      </fieldset>
+      <label><span data-i18n="fieldNotes">备注</span><textarea id="notes" maxlength="1000" rows="2"></textarea></label>
       <p id="form-error" class="error" role="alert" tabindex="-1" hidden></p>
-      <p id="dirty-note" class="hint" hidden>表单有未保存内容。导入、载入示例和导出前请先保存或重置。</p>
-      <div class="actions"><button id="save-task" type="submit">保存任务</button><button id="cancel-edit" type="button" hidden>取消编辑</button></div>
+      <p id="dirty-note" class="hint" hidden data-i18n="dirtyNote">表单有未保存内容（已自动暂存本会话草稿）。导入、载入示例和导出前请先保存或重置。</p>
+      <div class="actions">
+        <button id="save-task" type="submit" data-i18n="saveTask">保存任务</button>
+        <button id="cancel-edit" type="button" hidden data-i18n="cancelEdit">取消编辑</button>
+      </div>
     </form>
   </section>
 
-  <section class="panel">
-    <div class="section-head"><div><h2>任务记录</h2><p>筛选只改变屏幕显示，不改变导出内容。</p></div><label>筛选结果<select id="filter"><option value="all">全部</option><option value="pending">待验收</option><option value="passed">通过</option><option value="failed">未通过</option></select></label></div>
-    <div id="task-list" class="task-list"></div>
+  <section class="panel" aria-labelledby="records-heading">
+    <div class="section-head">
+      <div>
+        <h2 id="records-heading" data-i18n="recordsTitle">任务记录</h2>
+        <p data-i18n="recordsSubtitle">筛选、搜索与分页只改变屏幕显示，不改变导出内容。</p>
+      </div>
+      <button id="reset-filters" type="button" hidden data-i18n="resetFilters">重置筛选</button>
+    </div>
+
+    <div class="filter-bar" role="region" aria-label="任务搜索、筛选与分页">
+      <label class="filter-search">
+        <span data-i18n="searchLabel">搜索任务</span>
+        <input id="search-input" type="search" autocomplete="off" placeholder="按名称、类型、模型、验收条件或备注搜索…" data-i18n-placeholder="searchPlaceholder">
+      </label>
+      <label>
+        <span data-i18n="filterOutcome">筛选结果</span>
+        <select id="filter">
+          <option value="all" data-i18n="filterAll">全部</option>
+          <option value="pending" data-i18n="outcomePending">待验收</option>
+          <option value="passed" data-i18n="outcomePassed">通过</option>
+          <option value="failed" data-i18n="outcomeFailed">未通过</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="filterType">任务类型</span>
+        <select id="filter-type">
+          <option value="all" data-i18n="filterAllTypes">全部类型</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="filterModel">模型</span>
+        <select id="filter-model">
+          <option value="all" data-i18n="filterAllModels">全部模型</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="sortBy">排序</span>
+        <select id="sort-by">
+          <option value="date_desc" data-i18n="sortDateDesc">日期：新到旧</option>
+          <option value="date_asc" data-i18n="sortDateAsc">日期：旧到新</option>
+          <option value="minutes_desc" data-i18n="sortMinutesDesc">总耗时：高到低</option>
+          <option value="rework_desc" data-i18n="sortReworkDesc">返工分钟：高到低</option>
+          <option value="name_asc" data-i18n="sortNameAsc">任务名：A → Z</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="pageSizeLabel">每页显示</span>
+        <select id="page-size">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="list-status-row">
+      <p id="list-meta" class="hint" aria-live="polite"></p>
+      <nav id="pagination-bar" class="pagination" aria-label="任务分页导航" hidden>
+        <button id="page-prev" type="button" data-i18n="pagePrev">上一页</button>
+        <span id="page-info" class="page-info" aria-live="polite"></span>
+        <button id="page-next" type="button" data-i18n="pageNext">下一页</button>
+      </nav>
+    </div>
+
+    <div id="task-list" class="task-list" aria-busy="false"></div>
   </section>
 
-  <section class="panel"><h2>费用与同类任务观察</h2><p class="hint">同类任务只统计“验收通过”记录的总耗时中位数，并显示样本数。这是描述性结果，不证明 AI 造成了节省。</p><div id="summary"></div></section>
-  <section class="panel"><h2>导出报告</h2><p>JSON 用于完整备份；CSV 用于表格分析；Markdown 保留口径、样本数和任务明细。</p><div class="actions"><button id="export-csv" type="button">导出任务明细 CSV</button><button id="export-md" type="button">导出任务成本报告 Markdown</button></div></section>
+  <section class="panel" aria-labelledby="summary-heading">
+    <h2 id="summary-heading" data-i18n="summaryTitle">费用与同类任务观察</h2>
+    <p class="hint" data-i18n="summaryHint">同类任务只统计“验收通过”记录的总耗时中位数，并显示样本数。这是描述性结果，不证明 AI 造成了节省。</p>
+    <div id="summary"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="export-heading">
+    <h2 id="export-heading" data-i18n="exportTitle">导出报告</h2>
+    <p data-i18n="exportSubtitle">JSON 用于完整备份；CSV 用于表格分析（已防公式注入）；Markdown 保留口径、样本数和任务明细。</p>
+    <div class="actions">
+      <button id="export-csv" type="button" aria-describedby="export-disabled-hint" data-i18n="exportCsv">导出任务明细 CSV</button>
+      <button id="export-md" type="button" aria-describedby="export-disabled-hint" data-i18n="exportMd">导出任务成本报告 Markdown</button>
+    </div>
+    <p id="export-disabled-hint" class="hint" hidden></p>
+  </section>
+
+  <section class="panel pro-kit-card" aria-labelledby="pro-kit-title">
+    <div class="pro-kit-head">
+      <div>
+        <span class="badge badge-pro" data-i18n="proBadge">离线核心永久免费 · 可选纯数字扩展包</span>
+        <h2 id="pro-kit-title" data-i18n="proTitle">AI Task Ledger Pro Companion Kit（$19 买断）</h2>
+        <p data-i18n="proDesc">当前离线单任务账本 100% 免费、零联网、无账号限制。如需跨月基线复盘表、团队验收清单模板与提示词返工审计手册，可选购一次性纯数字下载包（无订阅）。</p>
+      </div>
+      <div class="pro-kit-cta">
+        <a class="cta-link" href="https://zturnsgo.com/pricing?pack=ai-task-ledger-pro&amp;utm_source=ai-task-ledger" target="_blank" rel="noopener noreferrer" data-i18n="proCta">查看 Pro 扩展包（$19）</a>
+      </div>
+    </div>
+  </section>
 </main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p data-i18n="footerPledge">100% 本地浏览器运行 · 零远端请求 · 数据始终由你自己掌握。</p>
+    <nav class="footer-links" aria-label="项目与联系链接">
+      <a href="https://zturnsgo.com" target="_blank" rel="noopener noreferrer">Z-Turns</a>
+      <a href="mailto:tony@zturnsgo.com">tony@zturnsgo.com</a>
+      <a href="https://github.com/shengdabai/AI-Task-Ledger" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">GitHub 开源仓库 (MIT)</a>
+    </nav>
+  </div>
+</footer>
+
 <script src="core.js"></script><script src="sample-data.js"></script><script src="app.js"></script>
 </body>
 </html>

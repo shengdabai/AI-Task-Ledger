@@ -1,9 +1,27 @@
 {
   "name": "ai-task-ledger",
-  "version": "1.0.0",
-  "private": true,
+  "version": "2.0.0",
+  "private": false,
+  "description": "100% offline browser ledger for tracking AI task work minutes, rework, multi-currency API spend, subscription quota windows, and verifiable acceptance outcomes.",
+  "license": "MIT",
+  "homepage": "https://shengdabai.github.io/AI-Task-Ledger/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shengdabai/AI-Task-Ledger.git"
+  },
+  "author": "Z-Turns <tony@zturnsgo.com> (https://zturnsgo.com)",
+  "keywords": [
+    "ai-task-ledger",
+    "offline-tool",
+    "ai-cost-tracker",
+    "prompt-audit",
+    "local-first",
+    "csv-export",
+    "markdown-report"
+  ],
   "scripts": {
-    "check": "node --check core.js && node --check app.js && node --check sample-data.js",
+    "build": "node scripts/build-standalone.mjs",
+    "check": "node --check core.js && node --check app.js && node --check sample-data.js && node --check scripts/build-standalone.mjs",
     "test": "node --test tests/core.test.cjs tests/app.test.cjs tests/bundle.test.cjs",
     "test:ui": "node tests/ui-test.cjs"
   },

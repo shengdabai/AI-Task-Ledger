@@ -3,10 +3,13 @@
   var VERSION = 1;
   var OUTCOMES = ['pending', 'passed', 'failed'];
   var USAGE_UNITS = ['percentage_points', 'tokens', 'requests', 'credits', 'minutes', 'other'];
+  var CURRENCIES = ['USD', 'CNY', 'EUR', 'GBP'];
   var MAX_TEXT = 1000;
   var MAX_TASKS = 10000;
+  var MAX_IMPORT_BYTES = 10 * 1024 * 1024;
   var MAX_MINUTES = 1000000;
   var MAX_CENTS = 1000000000000;
+  var idCounter = 0;
 
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function obj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
@@ -25,6 +28,22 @@
   function validCurrency(v) { return typeof v === 'string' && /^[A-Z]{3}$/.test(v); }
   function validMinutes(v) { return Number.isInteger(v) && v >= 0 && v <= MAX_MINUTES; }
   function validFinite(v) { return typeof v === 'number' && Number.isFinite(v); }
+
+  function generateTaskId(existingIds) {
+    var seen = existingIds instanceof Set ? existingIds : (Array.isArray(existingIds) ? new Set(existingIds) : null);
+    for (var attempt = 0; attempt < 100; attempt++) {
+      var candidate;
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
+        candidate = 'task_' + crypto.randomUUID().replace(/-/g, '');
+      } else {
+        idCounter += 1;
+        candidate = 'task_' + Date.now().toString(36) + '_' + idCounter.toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+      if (!seen || !seen.has(candidate)) return candidate;
+    }
+    idCounter += 1;
+    return 'task_' + Date.now().toString(36) + '_' + idCounter.toString(36);
+  }
 
   function validateApi(api) {
     if (api === null) return null;
@@ -71,14 +90,14 @@
     return {
       id: t.id, name: t.name.trim(), type: t.type.trim(), date: t.date, model: t.model.trim(),
       acceptance: t.acceptance.trim(), outcome: t.outcome, workMinutes: t.workMinutes,
-      reworkMinutes: t.reworkMinutes, api: t.api === null ? null : { currency: t.api.currency, amountCents: t.api.amountCents },
+      reworkMinutes: t.reworkMinutes, api: t.api === null ? null : { currency: t.api.currency.trim().toUpperCase(), amountCents: t.api.amountCents },
       subscriptionUsage: t.subscriptionUsage === null ? null : {
         unit: t.subscriptionUsage.unit, unitLabel: (t.subscriptionUsage.unitLabel || '').trim(),
         before: t.subscriptionUsage.before, after: t.subscriptionUsage.after,
         windowLabel: t.subscriptionUsage.windowLabel.trim(), comparable: t.subscriptionUsage.comparable,
         reset: t.subscriptionUsage.reset
       },
-      wage: t.wage === null ? null : { currency: t.wage.currency, centsPerHour: t.wage.centsPerHour },
+      wage: t.wage === null ? null : { currency: t.wage.currency.trim().toUpperCase(), centsPerHour: t.wage.centsPerHour },
       notes: (t.notes || '').trim(), synthetic: own(t, 'synthetic') ? t.synthetic : false
     };
   }
@@ -111,7 +130,7 @@
     return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
   }
   function summarize(state) {
-    var cost = new Map(), unknownApi = 0, human = new Map(), unknownWage = 0, groups = new Map();
+    var cost = new Map(), unknownApi = 0, human = new Map(), unknownWage = 0, groups = new Map(), partialTasks = 0;
     var real = state.tasks.filter(function (t) { return !t.synthetic; });
     real.forEach(function (t) {
       if (t.api === null) unknownApi++; else cost.set(t.api.currency, (cost.get(t.api.currency) || 0) + t.api.amountCents);
@@ -119,14 +138,17 @@
         var hc = Math.round((t.workMinutes + t.reworkMinutes) * t.wage.centsPerHour / 60);
         human.set(t.wage.currency, (human.get(t.wage.currency) || 0) + hc);
       } else unknownWage++;
-      if (!groups.has(t.type)) groups.set(t.type, { type: t.type, total: 0, passed: 0, minutes: [] });
-      var g = groups.get(t.type); g.total++;
+      if (t.api === null || t.wage === null || t.subscriptionUsage === null) partialTasks++;
+      var typeKey = typeof t.type === 'string' ? t.type.trim() : t.type;
+      if (!groups.has(typeKey)) groups.set(typeKey, { type: typeKey, total: 0, passed: 0, minutes: [] });
+      var g = groups.get(typeKey); g.total++;
       if (t.outcome === 'passed') { g.passed++; g.minutes.push(t.workMinutes + t.reworkMinutes); }
     });
     function list(map) { return Array.from(map).sort().map(function (x) { return { currency: x[0], cents: x[1] }; }); }
     return {
       tasks: state.tasks.length, realTasks: real.length, syntheticTasks: state.tasks.length - real.length,
       passed: real.filter(function (t) { return t.outcome === 'passed'; }).length,
+      partialTasks: partialTasks,
       apiByCurrency: list(cost), unknownApi: unknownApi, humanByCurrency: list(human), unknownWage: unknownWage,
       comparisons: Array.from(groups.values()).sort(function (a, b) { return a.type.localeCompare(b.type, 'zh-CN'); }).map(function (g) {
         return { type: g.type, total: g.total, passed: g.passed, medianPassedMinutes: median(g.minutes) };
@@ -137,18 +159,29 @@
     if (!u) return { status: 'unknown', delta: null };
     if (u.reset) return { status: 'reset', delta: null };
     if (!u.comparable) return { status: 'incomparable', delta: null };
-    return { status: 'observed', delta: u.after - u.before, unit: u.unit, unitLabel: u.unitLabel || '' };
+    var raw = Number((u.after - u.before).toFixed(6));
+    var delta = raw === 0 ? 0 : raw;
+    return { status: 'observed', delta: delta, unit: u.unit, unitLabel: u.unitLabel || '' };
   }
   function csvSafe(v) {
     var s = String(v === null || v === undefined ? '' : v);
-    if (/^[\s\x00-\x1f]*[=+\-@]/.test(s) && s.trim() !== '-' && s.trim() !== '+') s = "'" + s;
+    if (/^(?:[\s\u0000-\u001f]*[=+\-@|]|[\t\r])/.test(s) && s !== '-' && s !== '+') {
+      s = "'" + s;
+    }
     return '"' + s.replace(/"/g, '""') + '"';
   }
-  function exportCsv(state) {
-    var rows = [['任务ID','示例身份','任务名','类型','日期','模型','验收条件','结果','工作分钟','返工分钟','API费用','API币种','额度单位','额度前值','额度后值','额度窗口','额度可比','额度重置','人工时薪','时薪币种','备注']];
+  function exportCsv(state, lang) {
+    var en = lang === 'en';
+    var header = en
+      ? ['Task ID','Record Identity','Task Name','Type','Date','Model','Acceptance Criteria','Outcome','Work Minutes','Rework Minutes','API Cost','API Currency','Usage Unit','Usage Before','Usage After','Usage Window','Usage Comparable','Usage Reset','Hourly Wage','Wage Currency','Notes']
+      : ['任务ID','示例身份','任务名','类型','日期','模型','验收条件','结果','工作分钟','返工分钟','API费用','API币种','额度单位','额度前值','额度后值','额度窗口','额度可比','额度重置','人工时薪','时薪币种','备注'];
+    var rows = [header];
     state.tasks.forEach(function (t) { rows.push([
-      t.id,t.synthetic?'合成示例':'本人记录',t.name,t.type,t.date,t.model,t.acceptance,t.outcome,t.workMinutes,t.reworkMinutes,
-      t.api === null ? '未知' : (t.api.amountCents / 100).toFixed(2), t.api === null ? '' : t.api.currency,
+      t.id,
+      t.synthetic ? (en ? 'Synthetic Sample' : '合成示例') : (en ? 'Personal Record' : '本人记录'),
+      t.name,t.type,t.date,t.model,t.acceptance,t.outcome,t.workMinutes,t.reworkMinutes,
+      t.api === null ? (en ? 'Unknown' : '未知') : (t.api.amountCents / 100).toFixed(2),
+      t.api === null ? '' : t.api.currency,
       t.subscriptionUsage ? (t.subscriptionUsage.unit === 'other' ? t.subscriptionUsage.unitLabel : t.subscriptionUsage.unit) : '',
       t.subscriptionUsage ? t.subscriptionUsage.before : '', t.subscriptionUsage ? t.subscriptionUsage.after : '',
       t.subscriptionUsage ? t.subscriptionUsage.windowLabel : '', t.subscriptionUsage ? t.subscriptionUsage.comparable : '',
@@ -158,11 +191,51 @@
     return '\ufeff' + rows.map(function (r) { return r.map(csvSafe).join(','); }).join('\n');
   }
   function markdownText(value) {
-    return String(value).replace(/[\\`*_{}\[\]()#!|~]/g, '\\$&')
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\r\n\u2028\u2029]+/g, ' ');
+    return String(value)
+      .replace(/[\\`*_{}\[\]()#!|~]/g, '\\$&')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\b(javascript|vbscript|data)\s*:/gi, '$1\\:')
+      .replace(/[\r\n\u2028\u2029]+/g, ' ');
   }
-  function exportMarkdown(state) {
-    var s = summarize(state), out = ['# AI 单任务投入报告','', state.synthetic ? '> 报告含合成示例；每条任务单独标记身份。' : '> 本报告来自本机手工记录。', '',
+  function exportMarkdown(state, lang) {
+    var en = lang === 'en';
+    var s = summarize(state);
+    if (en) {
+      var outEn = ['# AI Task Effort Ledger Report', '',
+        state.synthetic ? '> Includes synthetic sample tasks; each task carries its own identity label.' : '> Local manual ledger report.', '',
+        '- Personal records: ' + s.realTasks + '; Synthetic samples: ' + s.syntheticTasks,
+        '- Passed personal records: ' + s.passed,
+        '- Unknown API cost (personal): ' + s.unknownApi,
+        '- Methodology: API cost, human estimate, and subscription quota are independent metrics and are never converted into each other.', '',
+        '## Totals by Currency', ''];
+      if (!s.apiByCurrency.length) outEn.push('- No known API costs recorded.');
+      s.apiByCurrency.forEach(function (x) { outEn.push('- API ' + x.currency + ' ' + (x.cents / 100).toFixed(2)); });
+      s.humanByCurrency.forEach(function (x) { outEn.push('- Human estimate ' + x.currency + ' ' + (x.cents / 100).toFixed(2)); });
+      outEn.push('- Unknown hourly wage: ' + s.unknownWage);
+      outEn.push('', '## Peer Task Comparison', '', '> Median total minutes of passed tasks only. Descriptive only; does not prove causal AI savings.');
+      s.comparisons.forEach(function (g) {
+        outEn.push('- ' + markdownText(g.type) + ': total ' + g.total + ', passed ' + g.passed + '; passed median total minutes ' + (g.medianPassedMinutes === null ? 'N/A' : g.medianPassedMinutes + ' min'));
+      });
+      outEn.push('', '## Task Details', '');
+      state.tasks.forEach(function (t) {
+        var u = usageDelta(t.subscriptionUsage);
+        outEn.push('### ' + markdownText(t.name), '',
+          '- Identity: ' + (t.synthetic ? 'Synthetic Sample' : 'Personal Record'),
+          '- Date: ' + t.date,
+          '- Type: ' + markdownText(t.type),
+          '- Model: ' + markdownText(t.model),
+          '- Acceptance Criteria: ' + markdownText(t.acceptance),
+          '- Outcome: ' + t.outcome,
+          '- Work / Rework: ' + t.workMinutes + ' / ' + t.reworkMinutes + ' min',
+          '- API Cost: ' + (t.api ? t.api.currency + ' ' + (t.api.amountCents / 100).toFixed(2) : 'Unknown'),
+          '- Quota Observation: ' + (u.status === 'observed' ? String(u.delta) + ' ' + markdownText(u.unit === 'percentage_points' ? 'percentage points' : (u.unitLabel || u.unit)) : (u.status === 'unknown' ? 'Not recorded' : (u.status === 'reset' ? 'Window reset, not comparable' : 'Not comparable'))),
+          '- Notes: ' + markdownText(t.notes || 'None'), '');
+      });
+      return outEn.join('\n');
+    }
+    var out = ['# AI 单任务投入报告','', state.synthetic ? '> 报告含合成示例；每条任务单独标记身份。' : '> 本报告来自本机手工记录。', '',
       '- 本人记录：' + s.realTasks + ' 项；合成示例：' + s.syntheticTasks + ' 项', '- 本人记录中验收通过：' + s.passed, '- 本人记录中 API 费用未知：' + s.unknownApi + ' 项',
       '- 说明：API 费用、人工估算和订阅额度是三种独立口径，不互相换算。', '', '## 按币种汇总', ''];
     if (!s.apiByCurrency.length) out.push('- 没有已知 API 费用。');
@@ -186,8 +259,29 @@
     var s = String(v).trim(); if (!/^\d+(?:\.\d{1,2})?$/.test(s)) return null;
     var cents = Math.round(Number(s) * 100); return Number.isSafeInteger(cents) && cents <= MAX_CENTS ? cents : null;
   }
-  var api = { VERSION:VERSION, MAX_TASKS:MAX_TASKS, OUTCOMES:OUTCOMES, USAGE_UNITS:USAGE_UNITS, emptyState:emptyState, validDate:validDate,
-    validateTask:validateTask, validateState:validateState, validateImport:validateImport, summarize:summarize, usageDelta:usageDelta,
-    exportCsv:exportCsv, exportMarkdown:exportMarkdown, parseMoney:parseMoney, median:median };
-  root.TaskEffortCore = api; if (typeof module !== 'undefined') module.exports = api;
+  var api = {
+    VERSION: VERSION,
+    MAX_TASKS: MAX_TASKS,
+    MAX_IMPORT_BYTES: MAX_IMPORT_BYTES,
+    OUTCOMES: OUTCOMES,
+    USAGE_UNITS: USAGE_UNITS,
+    CURRENCIES: CURRENCIES,
+    emptyState: emptyState,
+    validDate: validDate,
+    generateTaskId: generateTaskId,
+    cleanTask: cleanTask,
+    validateTask: validateTask,
+    validateState: validateState,
+    validateImport: validateImport,
+    summarize: summarize,
+    usageDelta: usageDelta,
+    csvSafe: csvSafe,
+    markdownText: markdownText,
+    exportCsv: exportCsv,
+    exportMarkdown: exportMarkdown,
+    parseMoney: parseMoney,
+    median: median
+  };
+  root.TaskEffortCore = api;
+  if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
